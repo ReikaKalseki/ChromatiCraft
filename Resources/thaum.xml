@@ -60,7 +60,7 @@
 	</abilityfocus>
 	<ccintro>
 		<page0>
-			The fabric of reality, at its most fundamental level, seems to consist or contain several different and largely independent forms of magical energy. Sure, they have their similarities: every block or item or creature has some set of properties in each domain, and these properties's natures and interactions can be leveraged to fabricate devices and tools to perform countless tasks. However, their differences are not purely cosmetic, either. One seems to be an faint echo of some other realm, and feels vaguely foreboding; Another is highly naturalistic and generally confined to plants; Yet another appears to be a manifestation of the
+			The fabric of reality, at its most fundamental level, seems to consist or contain several different and largely independent forms of magical energy. Sure, they have their similarities: every block or item or creature has some set of properties in each domain, and these properties' natures and interactions can be leveraged to fabricate devices and tools to perform countless tasks. However, their differences are not purely cosmetic, either. One seems to be an faint echo of some other realm, and feels vaguely foreboding; Another is highly naturalistic and generally confined to plants; Yet another appears to be a manifestation of the
 		</page0>
 		<page1>
 			foundational laws of reality, and things which produce, manipulate, or harness it seem to have the marks of some long-forgotten architects.
@@ -82,4 +82,21 @@
 			If you figure out how to make use of that power, there will be no barriers to your power; You will become the god those lunatics dancing around that dark floating crystal are always chanting about.
 		</page1>
 	</ccconvert>
+	<aspectformer>
+		<page0>
+			Producing liquid essentia is a slog. Burning items is slow and fiddly at the best of times, and most of the time it is not the best of times. In particular, many of the rarer aspects can only be obtained from the sacrifice of items that in any other circumstance would be far too valuable to destroy, and unless you [i]really[/i] like micromanagement - and if you did, you would be playing with bees and gearboxes, not ancient knowledge - the production of a full variety of aspects requires an enormous set of furnaces and alembics and results in such a
+		</page0>
+		<page1>
+			random assortment of half-filled jars that it makes your monolithic "everything I have ever picked up" digital storage look downright organized.
+		
+			This is when it hits you - you already know that lumens can be converted to vis for use in simple crafting; why not for infusion crafting as well?
+			 
+			Maybe poring over eldritch scribbles really [i]is[/i] worth it in the end...
+		</page1>
+		<page3>
+			You should probably calculate exactly what this is going to cost you, because there [i]has[/i] to be a catch. Better put those in a dedicated notebook of your findings for such constructs.
+			 
+			The consequences cannot be [i]that[/i] dramatic...can they?
+		</page3>
+	</aspectformer>
 </researches>

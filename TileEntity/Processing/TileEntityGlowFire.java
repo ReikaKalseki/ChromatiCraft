@@ -23,6 +23,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -662,7 +663,7 @@ public class TileEntityGlowFire extends InventoriedChromaticBase implements Lume
 		this.empty();
 	}
 
-	private static void dischargeIntoPlayer(TileEntityGlowFire tile, EntityPlayer player, CrystalElement color, float power) {
+	public static void dischargeIntoPlayer(TileEntity tile, EntityPlayer player, CrystalElement color, float power) {
 		ChromaAux.dischargeIntoPlayer(tile.xCoord+0.5, /*tile.yCoord+0.125*/player.posY, tile.zCoord+0.5, rand, player, color, power, 1);
 	}
 

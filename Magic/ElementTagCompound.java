@@ -72,9 +72,10 @@ public final class ElementTagCompound {
 		return true;
 	}
 
-	public void setTag(CrystalElement e, int value) {
+	public ElementTagCompound setTag(CrystalElement e, int value) {
 		if (value >= 0)
 			data.put(e, value);
+		return this;
 	}
 
 	public int removeTag(CrystalElement e) {
@@ -267,6 +268,8 @@ public final class ElementTagCompound {
 
 	public static ElementTagCompound createFromNBT(NBTTagCompound tag) {
 		ElementTagCompound c = new ElementTagCompound();
+		if (tag == null || tag.hasNoTags())
+			return c;
 		for (int i = 0; i < CrystalElement.elements.length; i++) {
 			CrystalElement e = CrystalElement.elements[i];
 			int amt = tag.getInteger(e.name());

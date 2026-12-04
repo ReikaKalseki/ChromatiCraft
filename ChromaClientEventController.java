@@ -35,6 +35,7 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
@@ -73,6 +74,7 @@ import net.minecraftforge.client.event.RenderBlockOverlayEvent.OverlayType;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.RenderWorldEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.sound.PlaySoundEvent17;
@@ -150,6 +152,7 @@ import Reika.ChromatiCraft.World.Dimension.SkyRiverManagerClient;
 import Reika.ChromatiCraft.World.Dimension.Rendering.ChromaCloudRenderer;
 import Reika.ChromatiCraft.World.Dimension.Rendering.SkyRiverRenderer;
 import Reika.ChromatiCraft.World.Dimension.Structure.AntFarmGenerator;
+import Reika.ChromatiCraft.World.IWG.UnknownArtefactGenerator;
 import Reika.DragonAPI.ModList;
 import Reika.DragonAPI.ASM.DependentMethodStripper.ModDependent;
 import Reika.DragonAPI.Auxiliary.CoreModDetection;
@@ -190,7 +193,7 @@ import Reika.DragonAPI.Instantiable.Event.Client.RenderFirstPersonItemEvent;
 import Reika.DragonAPI.Instantiable.Event.Client.RenderItemInSlotEvent;
 import Reika.DragonAPI.Instantiable.Event.Client.SinglePlayerLogoutEvent;
 import Reika.DragonAPI.Instantiable.Event.Client.TileEntityRenderEvent;
-import Reika.DragonAPI.Instantiable.Event.Client.TileEntityRenderEvent.TileRenderWatcher;
+import Reika.DragonAPI.Instantiable.Event.Client.TileEntityRenderEvent.TileRenderWatcherPost;
 import Reika.DragonAPI.Instantiable.Event.Client.WaterColorEvent;
 import Reika.DragonAPI.Instantiable.Event.Client.WeatherSkyStrengthEvent;
 import Reika.DragonAPI.Instantiable.Event.Client.WinterColorsEvent.WinterFogColorsEvent;
@@ -236,7 +239,7 @@ import pneumaticCraft.api.client.pneumaticHelmet.InventoryTrackEvent;
 import thaumcraft.api.research.ResearchItem;
 
 @SideOnly(Side.CLIENT)
-public class ChromaClientEventController implements ProfileEventWatcher, ChunkWorldRenderWatcher, AdvancedBlockRenderWatcher, EntityRenderWatcher, TileRenderWatcher {
+public class ChromaClientEventController implements ProfileEventWatcher, ChunkWorldRenderWatcher, AdvancedBlockRenderWatcher, EntityRenderWatcher, TileRenderWatcherPost {
 
 	public static final ChromaClientEventController instance = new ChromaClientEventController();
 
@@ -331,6 +334,14 @@ public class ChromaClientEventController implements ProfileEventWatcher, ChunkWo
 		}
 	}
 	 */
+	@SubscribeEvent
+	public void handleArmsForCapitalStrike(RenderPlayerEvent.Pre evt) {
+		if (evt.entityPlayer.getItemInUseDuration() > 0 && ChromaItems.CAPITALSTRIKE.matchWith(evt.entityPlayer.getCurrentEquippedItem())) {
+			RenderPlayer r = evt.renderer;
+			r.modelArmorChestplate.aimedBow = r.modelArmor.aimedBow = r.modelBipedMain.aimedBow = true;
+		}
+	}
+
 	@SubscribeEvent
 	public void overenchantedTools(ItemStackUpdateEvent evt) {
 		if (evt.held && evt.holder == Minecraft.getMinecraft().thePlayer && evt.item.stackTagCompound != null && evt.item.stackTagCompound.getBoolean(ChromaEnchants.OVERENCHANT_TAG)) {
@@ -995,7 +1006,17 @@ public class ChromaClientEventController implements ProfileEventWatcher, ChunkWo
 
 	@SubscribeEvent
 	public void renderDimensionSkyriver(EntityRenderingLoopEvent evt) {
-		if (Minecraft.getMinecraft().theWorld.provider.dimensionId == ExtraChromaIDs.DIMID.getValue()) {
+		BiomeFXRenderer.instance.render();
+		CliffFogRenderer.instance.render();
+		if (MinecraftForgeClient.getRenderPass() == 0)
+			BlockFakeSky.doSkyRendering();
+		World world = Minecraft.getMinecraft().theWorld;
+		//float f = 1-ReikaWorldHelper.getSunIntensity(world, true, ReikaRenderHelper.getPartialTickTime());
+		//ChromaShaders.BLOOM.setIntensity(f);
+		//ChromaShaders.BLOOM.getShader().setEnabled(f > 0);
+		if (UnknownArtefactGenerator.instance.canGenerateIn(world))
+			ArtefactSpawner.instance.updateShader(world);
+		if (world.provider.dimensionId == ExtraChromaIDs.DIMID.getValue()) {
 			if (MinecraftForgeClient.getRenderPass() == 1) {
 				SkyRiverRenderer.instance.render();
 				ChromaDimensionManager.renderAurorae();
@@ -1103,19 +1124,6 @@ public class ChromaClientEventController implements ProfileEventWatcher, ChunkWo
 
 	}
 	 */
-	@SubscribeEvent
-	public void biomeFX(EntityRenderingLoopEvent evt) {
-		//if (ChromaOptions.BIOMEFX.getState() && Minecraft.getMinecraft().theWorld.provider.dimensionId != ExtraChromaIDs.DIMID.getValue())
-		BiomeFXRenderer.instance.render();
-		CliffFogRenderer.instance.render();
-	}
-
-	@SubscribeEvent
-	public void renderFakeSky(EntityRenderingLoopEvent evt) {
-		if (MinecraftForgeClient.getRenderPass() == 0) {
-			BlockFakeSky.doSkyRendering();
-		}
-	}
 
 	@SubscribeEvent
 	public void clearLexiconCache(SinglePlayerLogoutEvent evt) {
@@ -1436,6 +1444,7 @@ public class ChromaClientEventController implements ProfileEventWatcher, ChunkWo
 	}
 
 	@SideOnly(Side.CLIENT)
+	@Override
 	public void postTileRender(TileEntitySpecialRenderer tesr, TileEntity te, double par2, double par4, double par6, float par8) {
 		if (te.worldObj != null && Chromabilities.SPAWNERSEE.enabledOn(Minecraft.getMinecraft().thePlayer)) {
 			AbilityXRays tx = AbilityHelper.instance.getAbilityXRay(te);
@@ -1549,10 +1558,6 @@ public class ChromaClientEventController implements ProfileEventWatcher, ChunkWo
 				GL11.glPopMatrix();
 			}
 		}
-	}
-
-	public boolean preTileRender(TileEntitySpecialRenderer tesr, TileEntity te, double par2, double par4, double par6, float par8) {
-		return false;
 	}
 
 	@SubscribeEvent

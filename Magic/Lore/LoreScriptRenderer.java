@@ -9,13 +9,16 @@
  ******************************************************************************/
 package Reika.ChromatiCraft.Magic.Lore;
 
+import java.awt.image.BufferedImage;
 import java.util.HashMap;
+import java.util.Random;
 
 import org.lwjgl.opengl.GL11;
 
 import net.minecraft.client.renderer.Tessellator;
 
 import Reika.ChromatiCraft.ChromatiCraft;
+import Reika.DragonAPI.IO.ReikaImageLoader;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaGLHelper.BlendMode;
 import Reika.DragonAPI.Libraries.Rendering.ReikaColorAPI;
@@ -33,7 +36,8 @@ public class LoreScriptRenderer {
 	public static final int CHAR_WIDTH = 10;
 	public static final int CHAR_SPACING = -2;
 
-	private final String texture = "Textures/precursorscript.png";
+	private final String texture = "Textures/precursorgrid.png";
+	private final BufferedImage fontData;
 	private final HashMap<Character, Integer> characters = new HashMap();
 
 	private int textColor;
@@ -47,22 +51,70 @@ public class LoreScriptRenderer {
 			characters.put(c, k);
 			k++;
 		}
-		for (int i = 0; i < 26; i++) {
-			char c = (char)('A'+i);
-			characters.put(c, k);
-			k++;
-		}
-		for (int i = 0; i < 10; i++) {
+		for (int i = 0; i < 5; i++) {
 			char c = (char)('0'+i);
 			characters.put(c, k);
 			k++;
 		}
 		characters.put('.', k+1);
+		for (int i = 0; i < 26; i++) {
+			char c = (char)('A'+i);
+			characters.put(c, k);
+			k++;
+		}
+		for (int i = 5; i < 10; i++) {
+			char c = (char)('0'+i);
+			characters.put(c, k);
+			k++;
+		}
 		characters.put('?', k+2);
+
+		BufferedImage raw = ReikaImageLoader.readImage(ChromatiCraft.class, texture, null);
+		int[] offsets = new int[] {0, 8, 16};
+		int w = raw.getWidth();
+		int h = raw.getHeight();
+		Random rand = new Random();
+		long seed = 0;
+		for (int i = 0; i < 64; i++) {
+			int rgb = raw.getRGB(i, 0);
+			int c = 0;
+			if (ReikaColorAPI.getRed(rgb) > 127)
+				c++;
+			if (ReikaColorAPI.getGreen(rgb) > 127)
+				c++;
+			if (ReikaColorAPI.getBlue(rgb) > 127)
+				c++;
+			if (c%2 == 1) {
+				seed |= (1L << i);
+			}
+		}
+		int w2 = w;
+		int h2 = (h-1)*2;
+		boolean[] flags = new boolean[w2*h2];
+		rand.setSeed(seed);
+		rand.nextBoolean();
+		rand.nextBoolean();
+		for (int di = 1; di < h; di++) {
+			int i = di-1;
+			for (k = 0; k < w; k++) {
+				int rgb = raw.getRGB(k, di);
+				int[] parts = new int[] {ReikaColorAPI.getBlue(rgb), ReikaColorAPI.getGreen(rgb), ReikaColorAPI.getRed(rgb)};
+				int idx = (i*w2+k)*2;
+				int offsetCycle = Math.abs(rand.nextInt());
+				flags[idx] = parts[(offsetCycle)%3] > 127;
+				flags[idx+1] = parts[(offsetCycle+1)%3] > 127;
+			}
+		}
+		fontData = new BufferedImage(w2, h2, BufferedImage.TYPE_INT_ARGB);
+		for (int i = 0; i < h2; i++) {
+			for (k = 0; k < w2; k++) {
+				fontData.setRGB(k, i, flags[i*w2+k] ? 0xffffffff : 0x0);
+			}
+		}
 	}
 
 	public void startRendering(boolean additive, int color) {
-		ReikaTextureHelper.bindFinalTexture(ChromatiCraft.class, texture);
+		ReikaTextureHelper.bindBufferedImageTexture(fontData);
 		GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
 		GL11.glDisable(GL11.GL_LIGHTING);
 		ReikaRenderHelper.disableEntityLighting();

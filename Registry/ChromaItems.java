@@ -79,6 +79,7 @@ import Reika.ChromatiCraft.Items.Tools.ItemThrowableGem;
 import Reika.ChromatiCraft.Items.Tools.ItemVacuumGun;
 import Reika.ChromatiCraft.Items.Tools.ItemWarpCapsule;
 import Reika.ChromatiCraft.Items.Tools.ItemWideCollector;
+import Reika.ChromatiCraft.Items.Tools.Powered.ItemCapitalStrike;
 import Reika.ChromatiCraft.Items.Tools.Powered.ItemCrystalProbe;
 import Reika.ChromatiCraft.Items.Tools.Powered.ItemNetherKey;
 import Reika.ChromatiCraft.Items.Tools.Powered.ItemOrePick;
@@ -207,6 +208,7 @@ public enum ChromaItems implements ItemEnum {
 	RECIPECACHE(69, false,	"chroma.recipecapsule",	ItemRecipeCacheCapsule.class),
 	MULTIPATTERN(71, false,	"chroma.patterncrystal",ItemPatternCrystal.class, ModList.APPENG),
 	ETHERPENDANT(72, false,	"chroma.etherpendant",	ItemEtherealPendant.class),
+	CAPITALSTRIKE(0, false,	"chroma.capitalstrike",	ItemCapitalStrike.class),
 	;
 
 	private final int index;

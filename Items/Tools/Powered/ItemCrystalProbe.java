@@ -85,10 +85,13 @@ public class ItemCrystalProbe extends ItemPoweredChromaTool {
 			int z = mov.blockZ;
 			int s = mov.sideHit;
 			Inspections i = Inspections.list[this.getActionType(is)];
-			if (i != null && i.isValid(world, x, y, z) && ToolChargingSystem.instance.getCharge(is) >= i.energyCost) {
-				ChromaSounds.LOREHEX.playSound(ep, 1, 1);
-				if (i.doEffect(world, x, y, z, s, ep, is)) {
-					ToolChargingSystem.instance.removeCharge(is, i.energyCost, ep);
+			if (i != null && i.isValid(world, x, y, z)) {
+				CrystalElement e = this.getColor(is);
+				if (ToolChargingSystem.instance.getCharge(e, is) >= i.energyCost) {
+					ChromaSounds.LOREHEX.playSound(ep, 1, 1);
+					if (i.doEffect(world, x, y, z, s, ep, is)) {
+						ToolChargingSystem.instance.removeCharge(is, e, i.energyCost, ep);
+					}
 				}
 			}
 		}
@@ -144,7 +147,7 @@ public class ItemCrystalProbe extends ItemPoweredChromaTool {
 
 	@Override
 	public boolean hasEffect(ItemStack is) {
-		return ToolChargingSystem.instance.getCharge(is)/(float)this.getMaxCharge() > 0.8;
+		return ToolChargingSystem.instance.getCharge(this.getColor(is), is)/(float)this.getMaxCharge() > 0.8;
 	}
 
 	@Override
@@ -169,7 +172,7 @@ public class ItemCrystalProbe extends ItemPoweredChromaTool {
 
 	@Override
 	public boolean isActivated(EntityPlayer e, ItemStack is, boolean held) {
-		return ToolChargingSystem.instance.getCharge(is) >= this.getRequiredCharge(is);
+		return ToolChargingSystem.instance.getCharge(this.getColor(is), is) >= this.getRequiredCharge(is);
 	}
 
 	private int getRequiredCharge(ItemStack is) {

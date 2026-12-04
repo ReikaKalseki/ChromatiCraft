@@ -542,7 +542,7 @@ public class ModInteraction {
 					ThaumItemHelper.ItemEntry.VISFITLER.getItem(),
 			};
 			InfusionRecipe ir = ThaumcraftApi.addInfusionCraftingRecipe("ROD_CRYSTALWAND", ChromaStacks.crystalWand, 18, al, ChromaStacks.iridChunk, recipe);
-			ReikaThaumHelper.addInfusionRecipeBookEntryViaXML(ChromatiCraft.instance, "ROD_CRYSTALWAND", "Fashioning a wand from crystals", "chromaticraft", ir, costFactor, -3, 1, root, ref).setSpecial().setParents("ROD_silverwood", "CAP_thaumium", "SCEPTRE", "PYLONWANDING").setConcealed();
+			ReikaThaumHelper.addInfusionRecipeBookEntryViaXML(ChromatiCraft.instance, "ROD_CRYSTALWAND", "Fashioning a wand from crystals", "chromaticraft", ir, costFactor, -5, 5, root, ref).setSpecial().setParents("ROD_silverwood", "CAP_thaumium", "SCEPTRE", "PYLONWANDING").setConcealed();
 		}
 
 		{
@@ -576,7 +576,7 @@ public class ModInteraction {
 				}
 			}
 			ResourceLocation ico = DragonAPICore.getDirectResource("Reika/ChromatiCraft/Textures/Thaumonomicon/pylonwanding.png");
-			ResearchItem ri = ReikaThaumHelper.addBasicBookEntryViaXML(ChromatiCraft.instance, "PYLONWANDING", "Pylon-Sourced Vis", desc, "chromaticraft", al, -4, 3, root, ref, ico);
+			ResearchItem ri = ReikaThaumHelper.addBasicBookEntryViaXML(ChromatiCraft.instance, "PYLONWANDING", "Pylon-Sourced Vis", desc, "chromaticraft", al, -3, 3, root, ref, ico);
 			ri.setRound().setSpecial();
 			if (ChromaOptions.HARDTHAUM.getState())
 				ri.setParents("NODETAPPER2", "WANDPEDFOC", "CCCONVERT", "CAP_gold", "ROD_greatwood");
@@ -621,6 +621,28 @@ public class ModInteraction {
 			else
 				ri.setParents("CCINTRO");
 			ri.setRound().setHidden().setLost();
+		}
+
+		{
+			AspectList al = new AspectList();
+			al.add(Aspect.MAGIC, 50);
+			al.add(Aspect.MECHANISM, 20);
+			al.add(Aspect.TRAP, 40);
+			al.add(Aspect.EXCHANGE, 100);
+			al.add(ChromaAspectManager.instance.SIGNAL, 200);
+			ItemStack in = ThaumItemHelper.ItemEntry.PEARL.getItem();
+			ArrayList<ItemStack> items = new ArrayList();
+			for (int i = 0; i < 3; i++) {
+				items.add(ChromaStacks.complexIngot);
+				items.add(new ItemStack(Blocks.glowstone));
+				items.add(ThaumItemHelper.ItemEntry.BALANCED.getItem());
+				items.add(new ItemStack(Items.redstone));
+				items.add(ThaumItemHelper.ItemEntry.VISFITLER.getItem());
+				items.add(new ItemStack(Items.diamond));
+			}
+			InfusionRecipe ir = ThaumcraftApi.addInfusionCraftingRecipe("ASPECTFORMER", ChromaTiles.ASPECT.getCraftedProduct(), 20, al, in, items.toArray(new ItemStack[items.size()]));
+			ResearchItem ri = ReikaThaumHelper.addInfusionRecipeBookEntryViaXML(ChromatiCraft.instance, "ASPECTFORMER", "Liquid Lumens", "chromaticraft", ir, costFactor, -5, 2, root, ref).setParents("INFUSION", "PRIMPEARL", "PYLONWANDING").setSpecial();
+			ThaumcraftApi.addWarpToResearch("ASPECTFORMER", 5);
 		}
 
 		TieredOreCap.addRecipes();

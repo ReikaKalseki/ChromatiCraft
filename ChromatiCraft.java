@@ -911,8 +911,6 @@ public class ChromatiCraft extends DragonAPIMod {
 		}
 
 		if (ModList.VOIDMONSTER.isLoaded()) {
-			DimensionAPI.blacklistDimensionForSounds(ExtraChromaIDs.DIMID.getValue());
-			DimensionAPI.blacklistBiomeForSounds(ExtraChromaIDs.RAINBOWFOREST.getValue());
 			DimensionAPI.blacklistBiomeForSounds(ExtraChromaIDs.LUMINOUSCLIFFS.getValue());
 			DimensionAPI.blacklistBiomeForSounds(ExtraChromaIDs.LUMINOUSEDGE.getValue());
 			DimensionAPI.setDimensionRuleForSpawning(ExtraChromaIDs.DIMID.getValue(), false);

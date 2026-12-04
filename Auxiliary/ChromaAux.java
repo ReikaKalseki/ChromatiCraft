@@ -597,12 +597,12 @@ public class ChromaAux {
 		if (in.stackTagCompound == null || !in.stackTagCompound.getBoolean("bufferlinked"))
 			return;
 		PoweredItem pi = (PoweredItem)in.getItem();
-		if (pi.getColor(in) == e) {
+		if (pi.acceptsColor(in, e)) {
 			float sc = pi.getPlayerChargeCoefficient(player, te, in);
 			if (sc > 0) {
-				int rate = Math.max(0, (int)(te.getHeldToolChargingPower(player, e, in)*sc*ToolChargingSystem.instance.getChargeRate(in)));
+				int rate = Math.max(0, (int)(te.getHeldToolChargingPower(player, e, in)*sc*ToolChargingSystem.instance.getChargeRate(e, in)));
 				if (rate > 0)
-					ToolChargingSystem.instance.addCharge(in, rate);
+					ToolChargingSystem.instance.addCharge(in, e, rate);
 			}
 		}
 	}

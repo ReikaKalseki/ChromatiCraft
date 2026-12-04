@@ -82,6 +82,9 @@ Sounds_Fallback
 *.pidb
 *.log
 *.scc
+*.au
+*.aup
+*.7z
 
 *.tcn
 

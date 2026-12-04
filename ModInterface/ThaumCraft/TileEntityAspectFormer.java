@@ -10,10 +10,13 @@
 package Reika.ChromatiCraft.ModInterface.ThaumCraft;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 
 import com.google.common.base.Strings;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
@@ -29,10 +32,14 @@ import Reika.ChromatiCraft.Registry.ChromaTiles;
 import Reika.ChromatiCraft.Registry.CrystalElement;
 import Reika.ChromatiCraft.Render.Particle.EntityCenterBlurFX;
 import Reika.ChromatiCraft.TileEntity.AOE.Effect.TileEntityAccelerator;
+import Reika.ChromatiCraft.TileEntity.Processing.TileEntityGlowFire;
 import Reika.DragonAPI.ModList;
+import Reika.DragonAPI.Instantiable.Data.WeightedRandom;
 import Reika.DragonAPI.Instantiable.Data.Immutable.DecimalPosition;
 import Reika.DragonAPI.Interfaces.TileEntity.GuiController;
+import Reika.DragonAPI.Libraries.ReikaAABBHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaRandomHelper;
+import Reika.DragonAPI.Libraries.MathSci.ReikaMathLibrary;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -54,6 +61,8 @@ public class TileEntityAspectFormer extends CrystalReceiverBase implements GuiCo
 
 	private static final AdjacencyCheckHandlerImpl throughputBonus = TileEntityAdjacencyUpgrade.getOrCreateAdjacencyCheckHandler(CrystalElement.PURPLE, "Increase lumen throughput", ChromaTiles.ASPECT);
 	private static final AdjacencyCheckHandlerImpl adjacency = TileEntityAdjacencyUpgrade.getOrCreateAdjacencyCheckHandler(CrystalElement.LIGHTBLUE, null);
+
+	private static final HashMap<Aspect, ElementTagCompound> aspectCosts = new HashMap();
 
 	public static void initCapacity() {
 		int max = 0;
@@ -164,7 +173,13 @@ public class TileEntityAspectFormer extends CrystalReceiverBase implements GuiCo
 	}
 
 	public static ElementTagCompound getAspectCost(Aspect a) {
-		return ChromaAspectManager.instance.getElementCost(a, 2).power(1.67).scale(20);
+		aspectCosts.clear();
+		ElementTagCompound tag = aspectCosts.get(a);
+		if (tag == null || tag.isEmpty()) {
+			tag = ChromaAspectManager.instance.getElementCost(a, 2F).power(0.5F).scale(400);
+			aspectCosts.put(a, tag);
+		}
+		return tag.copy();
 	}
 
 	private void checkAndRequest(Aspect a) {
@@ -211,9 +226,9 @@ public class TileEntityAspectFormer extends CrystalReceiverBase implements GuiCo
 
 	@Override
 	public int maxThroughput() {
-		int base = 250;
+		int base = 1000;
 		int add = throughputBonus.getAdjacentUpgrade(this);
-		return base+add*50;
+		return base+add*add*500;
 	}
 
 	@Override
@@ -311,7 +326,17 @@ public class TileEntityAspectFormer extends CrystalReceiverBase implements GuiCo
 				int left = iac.addToContainer(a, amt);
 				int added = amt-left;
 				if (added > 0) {
-					te.drainEnergy(tag.scale(added));
+					ElementTagCompound take = tag.scale(added);
+					te.drainEnergy(take);
+					double f = ReikaMathLibrary.linterpolate(take.getTotalEnergy(), 2000, 20000, 0, 1);
+					if (ReikaRandomHelper.doWithChance(f)) {
+						WeightedRandom<CrystalElement> wr = tag.asWeightedRandom();
+						AxisAlignedBB box = ReikaAABBHelper.getBlockAABB(te).expand(12, 6, 12);
+						List<EntityPlayer> li = te.worldObj.getEntitiesWithinAABB(EntityPlayer.class, box);
+						for (EntityPlayer ep : li) {
+							TileEntityGlowFire.dischargeIntoPlayer(te, ep, wr.getRandomEntry(), 1);
+						}
+					}
 				}
 			}
 		}

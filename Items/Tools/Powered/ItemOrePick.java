@@ -125,7 +125,7 @@ public class ItemOrePick extends ItemPoweredChromaTool implements ToolSprite, En
 		count = MathHelper.clamp_int(this.getMaxItemUseDuration(is)-count, 0, CHARGE_TIME);
 		//ReikaChatHelper.write(power+"  ->  "+charge);
 		//ReikaJavaLibrary.pConsole(count);
-		if (count >= CHARGE_TIME && ToolChargingSystem.instance.getCharge(is) >= SONAR_COST) {
+		if (count >= CHARGE_TIME && ToolChargingSystem.instance.getCharge(this.getColor(is), is) >= SONAR_COST) {
 			this.fire(is, world, ep);
 		}
 		else if (count > 5) {
@@ -136,7 +136,7 @@ public class ItemOrePick extends ItemPoweredChromaTool implements ToolSprite, En
 
 	private void fire(ItemStack is, World world, EntityPlayer ep) {
 		if (!world.isRemote) {
-			ToolChargingSystem.instance.removeCharge(is, (int)(SONAR_COST*this.getMaxCharge()), ep);
+			ToolChargingSystem.instance.removeCharge(is, this.getColor(is), (int)(SONAR_COST*this.getMaxCharge()), ep);
 			int x = MathHelper.floor_double(ep.posX);
 			int y = MathHelper.floor_double(ep.posY);
 			int z = MathHelper.floor_double(ep.posZ);
@@ -146,12 +146,13 @@ public class ItemOrePick extends ItemPoweredChromaTool implements ToolSprite, En
 
 	@Override
 	public boolean onItemUse(ItemStack is, EntityPlayer ep, World world, int x, int y, int z, int s, float a, float b, float c) {
-		if (ToolChargingSystem.instance.getCharge(is) < SCAN_COST)
+		CrystalElement e = this.getColor(is);
+		if (ToolChargingSystem.instance.getCharge(e, is) < SCAN_COST)
 			return false;
 		OrePingDelegate ore = this.getOreType(world, x, y, z);
 		if (ore != null) {
 			if (!world.isRemote) {
-				ToolChargingSystem.instance.removeCharge(is, (int)(SCAN_COST*this.getMaxCharge()), ep);
+				ToolChargingSystem.instance.removeCharge(is, e, (int)(SCAN_COST*this.getMaxCharge()), ep);
 				OreOverlayRenderer.instance.startScan(world, x, y, z, ep, ore);
 			}
 			return true;
@@ -197,7 +198,7 @@ public class ItemOrePick extends ItemPoweredChromaTool implements ToolSprite, En
 	public boolean onBlockDestroyed(ItemStack is, World world, Block b, int x, int y, int z, EntityLivingBase elb) {
 		if (b.getBlockHardness(world, x, y, z) > 0) {
 			is.damageItem(1, elb);
-			ToolChargingSystem.instance.addCharge(is, this.getMaxCharge()*4/this.getMaxDamage()); //so 25% durability for 1 full recharge
+			ToolChargingSystem.instance.addCharge(is, this.getColor(is), this.getMaxCharge()*4/this.getMaxDamage()); //so 25% durability for 1 full recharge
 		}
 		return true;
 	}

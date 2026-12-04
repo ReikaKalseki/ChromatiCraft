@@ -27,6 +27,8 @@ public interface PoweredItem extends SpriteRenderCallback, DynamicallyGeneratedS
 	//public float getPlayerBufferExtractionValue(ItemStack is);
 
 	@SideOnly(Side.CLIENT)
-	public abstract void doChargeFX(EntityItem ei, int charge);
+	public abstract void doChargeFX(EntityItem ei, CrystalElement e, int charge);
+	public abstract boolean isMultiColor();
+	public abstract boolean acceptsColor(ItemStack in, CrystalElement e);
 
 }

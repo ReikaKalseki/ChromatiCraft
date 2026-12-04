@@ -1,0 +1,94 @@
+package Reika.ChromatiCraft.Render.Item;
+
+import org.lwjgl.opengl.GL11;
+
+import net.minecraft.client.renderer.ItemRenderer;
+import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.client.IItemRenderer;
+
+import Reika.ChromatiCraft.ChromatiCraft;
+import Reika.ChromatiCraft.Items.Tools.Powered.ItemCapitalStrike;
+import Reika.ChromatiCraft.Magic.ToolChargingSystem;
+import Reika.ChromatiCraft.Models.ModelCapitalStrike;
+import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
+import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
+import Reika.DragonAPI.Libraries.Rendering.ReikaRenderHelper;
+
+public class CapitalStrikeRenderer implements IItemRenderer {
+
+	private final ModelCapitalStrike model = new ModelCapitalStrike("TCN/CapitalStrike.obj");
+
+	public boolean handleRenderType(ItemStack item, IItemRenderer.ItemRenderType type) {
+		return true;
+	}
+
+	public boolean shouldUseRenderHelper(IItemRenderer.ItemRenderType type, ItemStack item, IItemRenderer.ItemRendererHelper helper) {
+		return helper != IItemRenderer.ItemRendererHelper.BLOCK_3D;
+	}
+
+	public void renderItem(IItemRenderer.ItemRenderType type, ItemStack is, Object... data) {
+		ItemCapitalStrike item = (ItemCapitalStrike)is.getItem();
+		ItemRenderer ir = RenderManager.instance.itemRenderer;
+		EntityLivingBase holder = null;
+		if (type == IItemRenderer.ItemRenderType.EQUIPPED || type == IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON)
+			holder = (EntityLivingBase)data[1];
+		GL11.glPushMatrix();
+		boolean fakeOn = type == IItemRenderer.ItemRenderType.ENTITY || type == IItemRenderer.ItemRenderType.INVENTORY;
+		float t = 0;
+		EntityPlayer ep = null;
+		float ptick = ReikaRenderHelper.getPartialTickTime();
+		if (holder instanceof EntityPlayer && ((EntityPlayer)holder).getItemInUse() != null) {
+			t = ((EntityPlayer)holder).getItemInUseDuration() + ptick;
+			ep = (EntityPlayer)holder;
+		}
+		switch(type) {
+			case ENTITY:
+				GL11.glTranslated(0, 1, -0.25);
+				break;
+			case EQUIPPED:
+				GL11.glRotated(60, 0, 1, 0);
+				GL11.glRotated(15, 1, 0, 0);
+				GL11.glRotated(-10, 0, 0, 1);
+				GL11.glTranslated(-1, 0.25, 0.5);
+				GL11.glScaled(2, 2, 2);
+				break;
+			case EQUIPPED_FIRST_PERSON:
+				GL11.glRotated(140, 0, 1, 0);
+				GL11.glRotated(-10, 1, 0, 0);
+				GL11.glTranslated(0.57, 1.875, -1.11);
+				GL11.glScaled(0.5, 0.5, 0.5);
+				break;
+			case INVENTORY:
+				GL11.glTranslated(0.4, 0.4, 0);
+				GL11.glScaled(2, 2, 2);
+				break;
+			default:
+				break;
+		}
+		ReikaTextureHelper.bindTexture(ChromatiCraft.class, "Textures/Items/CapitalStrike.png");
+		float tf = t/item.CHARGE_TIME;
+		model.drawStator(fakeOn ? 1 : Math.min(1, tf*2));
+		model.drawRotors(fakeOn ? (System.currentTimeMillis()*0.2)%360D : this.getNetRotation(t, 0.5, 90));
+		model.drawCore(fakeOn ? 0 : Math.min(1, tf));
+		GL11.glPopMatrix();
+		if (type == ItemRenderType.INVENTORY) {
+			if (is.stackTagCompound == null || !is.stackTagCompound.getBoolean("tooltip"))
+				ToolChargingSystem.instance.renderItemAux(ReikaGuiAPI.itemRenderer, is, type);
+		}
+	}
+
+	public static double getNetRotation(EntityPlayer ep) {
+		return getNetRotation(ep.getItemInUseDuration() + ReikaRenderHelper.getPartialTickTime(), 0.5, 90);
+	}
+
+	private static double getNetRotation(double t, double da, double max) {
+		if (t <= 0)
+			return 0;
+		double tmax = max / da;
+		double half = 0.5*da;
+		return t <= tmax ? half * t * t : half * tmax * tmax + (max * (t - tmax));
+	}
+}

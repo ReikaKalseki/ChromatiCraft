@@ -123,6 +123,10 @@ public class TileEntityCrystalMusic extends TileEntityChromaticBase implements S
 		colorPositions.put(CrystalElement.WHITE, 		new Coordinate(-1, 0, -3));
 	}
 
+	public static Coordinate getCoordinate(CrystalElement e) {
+		return colorPositions.get(e);
+	}
+
 	public void addNote(int channel, MusicKey key, int length, boolean rest) {
 		this.addNote(this.getTime(channel), channel, key, length, rest);
 	}

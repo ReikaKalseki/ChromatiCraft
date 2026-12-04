@@ -162,38 +162,41 @@ public class ItemStructureFinder extends ItemPoweredChromaTool {
 
 	@Override
 	public ItemStack onItemRightClick(ItemStack is, World world, EntityPlayer ep) {
-		if (!world.isRemote && world.provider.dimensionId != ExtraChromaIDs.DIMID.getValue() && ToolChargingSystem.instance.getCharge(is) >= PING_COST) {
-			EnumMap<ChromaStructures, StructureSeekData> findData = new EnumMap(ChromaStructures.class);
-			boolean debug = ReikaObfuscationHelper.isDeObfEnvironment() && ep.isSneaking() && ReikaPlayerAPI.isReika(ep);
-			for (Entry<ChromaStructures, Integer> e : COLORS.entrySet()) {
-				ChromaStructures s = e.getKey();
-				double r = RANGE*this.getSightRangeModifier(s);
-				if (debug)
-					r = 5000;
-				StructureSeekData loc = DungeonGenerator.instance.getNearestRealStructure(s, (WorldServer)world, ep.posX, ep.posZ, r, false);
-				if (loc != null)
-					findData.put(s, loc);
-			} //collect then send in case of lag, so that all packets get sent at once
-			for (Entry<ChromaStructures, StructureSeekData> e : findData.entrySet()) {
-				ChromaStructures s = e.getKey();
-				StructureSeekData loc = e.getValue();
-				double dist = loc.location.getDistanceTo(ep);
-				int fz = debug ? 0 : FUZZ;
-				boolean flag = dist <= fz;
-				int x = loc.location.xCoord;
-				int z = loc.location.zCoord;
-				if (flag) {
-					x = ReikaRandomHelper.getRandomPlusMinus(MathHelper.floor_double(ep.posX), fz);
-					z = ReikaRandomHelper.getRandomPlusMinus(MathHelper.floor_double(ep.posZ), fz);
+		if (!world.isRemote && world.provider.dimensionId != ExtraChromaIDs.DIMID.getValue()) {
+			CrystalElement ec = this.getColor(is);
+			if (ToolChargingSystem.instance.getCharge(ec, is) >= PING_COST) {
+				EnumMap<ChromaStructures, StructureSeekData> findData = new EnumMap(ChromaStructures.class);
+				boolean debug = ReikaObfuscationHelper.isDeObfEnvironment() && ep.isSneaking() && ReikaPlayerAPI.isReika(ep);
+				for (Entry<ChromaStructures, Integer> e : COLORS.entrySet()) {
+					ChromaStructures s = e.getKey();
+					double r = RANGE*this.getSightRangeModifier(s);
+					if (debug)
+						r = 5000;
+					StructureSeekData loc = DungeonGenerator.instance.getNearestRealStructure(s, (WorldServer)world, ep.posX, ep.posZ, r, false);
+					if (loc != null)
+						findData.put(s, loc);
+				} //collect then send in case of lag, so that all packets get sent at once
+				for (Entry<ChromaStructures, StructureSeekData> e : findData.entrySet()) {
+					ChromaStructures s = e.getKey();
+					StructureSeekData loc = e.getValue();
+					double dist = loc.location.getDistanceTo(ep);
+					int fz = debug ? 0 : FUZZ;
+					boolean flag = dist <= fz;
+					int x = loc.location.xCoord;
+					int z = loc.location.zCoord;
+					if (flag) {
+						x = ReikaRandomHelper.getRandomPlusMinus(MathHelper.floor_double(ep.posX), fz);
+						z = ReikaRandomHelper.getRandomPlusMinus(MathHelper.floor_double(ep.posZ), fz);
+					}
+					if (debug) {
+						ReikaJavaLibrary.pConsole(s+">"+loc.location+"/"+loc.isKnownSuccess+"&"+flag);
+					}
+					ReikaPacketHelper.sendDataPacket(ChromatiCraft.packetChannel, ChromaPackets.STRUCTFIND.ordinal(), new PacketTarget.RadiusTarget(ep, 32), s.ordinal(), x, z, flag ? 1 : 0, loc.isKnownSuccess ? 1 : 0);
 				}
-				if (debug) {
-					ReikaJavaLibrary.pConsole(s+">"+loc.location+"/"+loc.isKnownSuccess+"&"+flag);
-				}
-				ReikaPacketHelper.sendDataPacket(ChromatiCraft.packetChannel, ChromaPackets.STRUCTFIND.ordinal(), new PacketTarget.RadiusTarget(ep, 32), s.ordinal(), x, z, flag ? 1 : 0, loc.isKnownSuccess ? 1 : 0);
+				if (!ep.capabilities.isCreativeMode)
+					ToolChargingSystem.instance.removeCharge(is, ec, PING_COST, ep);
+				ChromaSounds.NETWORKOPT.playSound(ep, 1, 0.75F);
 			}
-			if (!ep.capabilities.isCreativeMode)
-				ToolChargingSystem.instance.removeCharge(is, PING_COST, ep);
-			ChromaSounds.NETWORKOPT.playSound(ep, 1, 0.75F);
 		}
 		return is;
 	}

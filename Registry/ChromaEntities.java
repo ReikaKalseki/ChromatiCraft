@@ -14,6 +14,7 @@ import net.minecraft.entity.Entity;
 import Reika.ChromatiCraft.Entity.EntityAbilityFireball;
 import Reika.ChromatiCraft.Entity.EntityAurora;
 import Reika.ChromatiCraft.Entity.EntityBallLightning;
+import Reika.ChromatiCraft.Entity.EntityCapitalStrikePulse;
 import Reika.ChromatiCraft.Entity.EntityChainGunShot;
 import Reika.ChromatiCraft.Entity.EntityChromaEnderCrystal;
 import Reika.ChromatiCraft.Entity.EntityDeathFog;
@@ -69,7 +70,10 @@ public enum ChromaEntities implements EntityEnum {
 	PISTONSPLINE(EntityPistonSpline.class, "Bezier Particle"),
 	BAIT(EntityMonsterBait.class, "Bait"),
 	DEATHFOG(EntityDeathFog.class, "Death Fog"),
-	CHARGINGTOOL(EntityChargingTool.class, "ChargingTool");
+	CHARGINGTOOL(EntityChargingTool.class, "ChargingTool"),
+	CAPITALSTRIKE(EntityCapitalStrikePulse.class, "Capital Strike Pulse"),
+	;
+
 
 	public final String entityName;
 	private final Class entityClass;

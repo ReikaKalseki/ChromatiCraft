@@ -29,6 +29,7 @@ import Reika.ChromatiCraft.Auxiliary.RecipeManagers.FabricationRecipes;
 import Reika.ChromatiCraft.Base.TileEntity.TileEntityAdjacencyUpgrade;
 import Reika.ChromatiCraft.Base.TileEntity.TileEntityAreaDistributor;
 import Reika.ChromatiCraft.Items.Tools.ItemWarpCapsule;
+import Reika.ChromatiCraft.Items.Tools.Powered.ItemCapitalStrike;
 import Reika.ChromatiCraft.Magic.Interfaces.CrystalNetworkTile;
 import Reika.ChromatiCraft.Magic.Interfaces.CrystalReceiver;
 import Reika.ChromatiCraft.Magic.Interfaces.CrystalTransmitter;
@@ -362,7 +363,7 @@ public final class ChromaDescriptions {
 			String key = "tools:"+h.name().toLowerCase(Locale.ENGLISH);
 			String desc = tools.getValueAtNode(key);
 			desc = String.format(desc, itemData.get(h.getItem()));
-			if (h.getItem().getItemInstance() instanceof DynamicallyGeneratedSubpage && ((DynamicallyGeneratedSubpage)h.getItem().getItemInstance()).replaceOriginal()) {
+			if (h.getItem().getItemInstance() instanceof DynamicallyGeneratedSubpage && ((DynamicallyGeneratedSubpage)h.getItem().getItemInstance()).replaceOriginalBookEntry()) {
 				DynamicallyGeneratedSubpage iw = (DynamicallyGeneratedSubpage)h.getItem().getItemInstance();
 				for (int p = 0; p < iw.getMaxSubpage(); p++)
 					notes.put(iw.getNotes(p), h, p);
@@ -539,6 +540,7 @@ public final class ChromaDescriptions {
 
 		addData(ChromaItems.SHARE, ChromaTiles.TABLE.getName(), ChromaTiles.RITUAL.getName());
 		addNotes(ChromaItems.WARPCAPSULE, ItemWarpCapsule.MAXRANGE);
+		addNotes(ChromaItems.CAPITALSTRIKE, ItemCapitalStrike.getEffectsAsString());
 
 		addData(Chromabilities.REACH, new Object[]{Chromabilities.MAX_REACH});
 		addData(Chromabilities.LIFEPOINT, new Object[]{CrystalElement.MAGENTA.displayName});

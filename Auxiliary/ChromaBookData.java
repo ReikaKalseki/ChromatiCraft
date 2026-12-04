@@ -136,86 +136,7 @@ public class ChromaBookData {
 		GL11.glDisable(GL11.GL_LIGHTING);
 		if (subpage == 3) {
 			ElementTagCompound tag = ((PylonCastingRecipe)c).getRequiredAura();
-			int max = tag.getMaximumValue();
-			for (CrystalElement e : tag.elementSet()) {
-				int color = e.getColor();
-				//int dx = posX+24*e.ordinal();
-				//int dy = posY+20;
-
-				int energy = (int)((System.currentTimeMillis())%max);
-				int w = 10;
-				int h2 = 48;
-				int x = posX+7+e.ordinal()*(w+4);
-				//int ht = energy*h2/tag.getValue(e);
-				//int dy = Math.max(h2-ht, 0); //prevent gui overflow
-				int y1 = posY+26;
-				//int y = posY+26+h2;
-				//gui.drawRect(x, y1, x+w, y, e.getJavaColor().darker().darker().getRGB());
-				//gui.drawRect(x, y1+dy, x+w, y, e.getColor());
-
-				ChromaFX.drawFillBar(e, x, y1, w, h2, energy/(float)max);
-			}
-
-			/*
-			if (tag.tagCount() <= 8) {
-				int r = 40;
-				int dx = posX+192;
-				int dy = posY+140;
-				p.renderAsPie(dx, dy, r, 0, colors);
-				ReikaGuiAPI.instance.drawCircle(dx, dy, r+0.25, 0x000000);
-			}
-			 */
-
-			Proportionality<CrystalElement> p = tag.getProportionality();
-			FontRenderer f = ChromaFontRenderer.FontType.LEXICON.renderer;
-
-			int px = posX+8;
-			int py = posY+88;
-
-			double r = 57.5;
-			int dx = px+184;
-			int dy = py+56;
-			double zang = System.identityHashCode(c);
-			p.setGeometry(dx, dy, r, zang);
-			p.render(CrystalElement.getColorMap());
-
-			ReikaTextureHelper.bindTerrainTexture();
-			double ba = zang;
-			double ir = r*0.625;
-			int si = 8;
-			for (CrystalElement e : p.getElements()) {
-				double ang = 360D*p.getFraction(e);
-				double a = ba+ang/2D;
-				int ix = (int)Math.round(dx+ir*Math.cos(Math.toRadians(a)));
-				int iy = (int)Math.round(dy+ir*Math.sin(Math.toRadians(a)));
-				if (p.getElements().size() == 1) {
-					ix = dx;
-					iy = dy;
-				}
-				ReikaGuiAPI.instance.drawTexturedModelRectFromIcon(ix-si/2, iy-si/2, e.getOutlineRune(), si, si);
-				ba += ang;
-			}
-
-			//ReikaGuiAPI.instance.drawCircle(dx, dy, r+0.25, 0x000000);
-			int tot = tag.getTotalEnergy();
-			int h = f.FONT_HEIGHT*3/2;
-			f.drawSplitString("Total Energy:", px+3+40, py-5+3, 80, 0xffffff);
-			f.drawSplitString(String.valueOf(tot), px+3+40, py-5+3+h, 80, 0xffffff);
-			f.drawSplitString("Lumens", px+3+40, py-5+3+h*2, 80, 0xffffff);
-
-			int frac = (int)(117*Math.pow((double)tot/RecipesCastingTable.instance.getMaxRecipeTotalEnergyCost(), 0.5));
-
-			ReikaTextureHelper.bindTerrainTexture();
-			BlendMode.ADDITIVEDARK.apply();
-			for (int i = 0; i < 4; i++)
-				ReikaGuiAPI.instance.drawTexturedModelRectFromIcon(px+11, py+108-frac+3, ChromaIcons.RIFT.getIcon(), 16, frac+6);
-			BlendMode.DEFAULT.apply();
-
-			String s = "Textures/GUIs/Handbook/misc.png";
-			ReikaTextureHelper.bindFinalTexture(ChromatiCraft.class, s);
-			ReikaGuiAPI.instance.drawTexturedModalRect(dx-(int)Math.ceil(r), dy-(int)Math.ceil(r), 0, 0, (int)(r*2), (int)(r*2));
-
-			ReikaGuiAPI.instance.drawTexturedModalRect(px+1, py+108-frac, 0, 118, 36, 7);
+			drawEnergyCostPage(posX, posY, tag, System.identityHashCode(c));
 		}
 		if (subpage == 0 && isBook && ChromaResearch.DOUBLECRAFT.playerHas(Minecraft.getMinecraft().thePlayer)) {
 			ReikaTextureHelper.bindFinalTexture(ChromatiCraft.class, "Textures/GUIs/Handbook/misc.png");
@@ -230,6 +151,93 @@ public class ChromaBookData {
 			}
 		}
 		c.drawAdditionalBookData(fr, ri, posX+9, posY+80, subpage);
+	}
+
+	public static void drawEnergyCostPage(int posX, int posY, ElementTagCompound tag, double zang) {
+		int max = tag.getMaximumValue();
+		for (CrystalElement e : tag.elementSet()) {
+			int color = e.getColor();
+			//int dx = posX+24*e.ordinal();
+			//int dy = posY+20;
+
+			long t = System.currentTimeMillis();
+			if (max < 1000)
+				t /= 5;
+			if (max < 100)
+				t /= 5;
+			int energy = (int)(t%max);
+			int w = 10;
+			int h2 = 48;
+			int x = posX+7+e.ordinal()*(w+4);
+			//int ht = energy*h2/tag.getValue(e);
+			//int dy = Math.max(h2-ht, 0); //prevent gui overflow
+			int y1 = posY+26;
+			//int y = posY+26+h2;
+			//gui.drawRect(x, y1, x+w, y, e.getJavaColor().darker().darker().getRGB());
+			//gui.drawRect(x, y1+dy, x+w, y, e.getColor());
+
+			ChromaFX.drawFillBar(e, x, y1, w, h2, energy/(float)max);
+		}
+
+		/*
+		if (tag.tagCount() <= 8) {
+			int r = 40;
+			int dx = posX+192;
+			int dy = posY+140;
+			p.renderAsPie(dx, dy, r, 0, colors);
+			ReikaGuiAPI.instance.drawCircle(dx, dy, r+0.25, 0x000000);
+		}
+		 */
+
+		Proportionality<CrystalElement> p = tag.getProportionality();
+		FontRenderer f = ChromaFontRenderer.FontType.LEXICON.renderer;
+
+		int px = posX+8;
+		int py = posY+88;
+
+		double r = 57.5;
+		int dx = px+184;
+		int dy = py+56;
+		p.setGeometry(dx, dy, r, zang);
+		p.render(CrystalElement.getColorMap());
+
+		ReikaTextureHelper.bindTerrainTexture();
+		double ba = zang;
+		double ir = r*0.625;
+		int si = 8;
+		for (CrystalElement e : p.getElements()) {
+			double ang = 360D*p.getFraction(e);
+			double a = ba+ang/2D;
+			int ix = (int)Math.round(dx+ir*Math.cos(Math.toRadians(a)));
+			int iy = (int)Math.round(dy+ir*Math.sin(Math.toRadians(a)));
+			if (p.getElements().size() == 1) {
+				ix = dx;
+				iy = dy;
+			}
+			ReikaGuiAPI.instance.drawTexturedModelRectFromIcon(ix-si/2, iy-si/2, e.getOutlineRune(), si, si);
+			ba += ang;
+		}
+
+		//ReikaGuiAPI.instance.drawCircle(dx, dy, r+0.25, 0x000000);
+		int tot = tag.getTotalEnergy();
+		int h = f.FONT_HEIGHT*3/2;
+		f.drawSplitString("Total Energy:", px+3+40, py-5+3, 80, 0xffffff);
+		f.drawSplitString(String.valueOf(tot), px+3+40, py-5+3+h, 80, 0xffffff);
+		f.drawSplitString("Lumens", px+3+40, py-5+3+h*2, 80, 0xffffff);
+
+		int frac = (int)(117*Math.pow((double)tot/RecipesCastingTable.instance.getMaxRecipeTotalEnergyCost(), 0.5));
+
+		ReikaTextureHelper.bindTerrainTexture();
+		BlendMode.ADDITIVEDARK.apply();
+		for (int i = 0; i < 4; i++)
+			ReikaGuiAPI.instance.drawTexturedModelRectFromIcon(px+11, py+108-frac+3, ChromaIcons.RIFT.getIcon(), 16, frac+6);
+		BlendMode.DEFAULT.apply();
+
+		String s = "Textures/GUIs/Handbook/misc.png";
+		ReikaTextureHelper.bindFinalTexture(ChromatiCraft.class, s);
+		ReikaGuiAPI.instance.drawTexturedModalRect(dx-(int)Math.ceil(r), dy-(int)Math.ceil(r), 0, 0, (int)(r*2), (int)(r*2));
+
+		ReikaGuiAPI.instance.drawTexturedModalRect(px+1, py+108-frac, 0, 118, 36, 7);
 	}
 
 	public static void drawRecipeMissingProgress(CastingRecipe r, EntityPlayer player, RenderItem itemRender, FontRenderer fontRendererObj, int x0, int y0, boolean showMissingTuning) {

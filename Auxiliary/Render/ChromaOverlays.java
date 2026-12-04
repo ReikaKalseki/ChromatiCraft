@@ -47,7 +47,7 @@ import Reika.ChromatiCraft.Auxiliary.Ability.AbilityHelper;
 import Reika.ChromatiCraft.Base.DimensionStructureGenerator.DimensionStructureType;
 import Reika.ChromatiCraft.Base.ItemWandBase;
 import Reika.ChromatiCraft.Items.Tools.ItemBottleneckFinder.WarningLevels;
-import Reika.ChromatiCraft.Items.Tools.ItemKillAuraGun;
+import Reika.ChromatiCraft.Items.Tools.Powered.ItemCapitalStrike;
 import Reika.ChromatiCraft.Items.Tools.Wands.ItemTransitionWand;
 import Reika.ChromatiCraft.Items.Tools.Wands.ItemTransitionWand.TransitionMode;
 import Reika.ChromatiCraft.Magic.ElementTagCompound;
@@ -60,6 +60,7 @@ import Reika.ChromatiCraft.Registry.ChromaItems;
 import Reika.ChromatiCraft.Registry.ChromaOptions;
 import Reika.ChromatiCraft.Registry.Chromabilities;
 import Reika.ChromatiCraft.Registry.CrystalElement;
+import Reika.ChromatiCraft.Render.Item.CapitalStrikeRenderer;
 import Reika.ChromatiCraft.World.IWG.PylonGenerator;
 import Reika.DragonAPI.DragonAPICore;
 import Reika.DragonAPI.Instantiable.Data.Immutable.WorldLocation;
@@ -207,7 +208,7 @@ public class ChromaOverlays {
 				this.renderCustomCrosshair(evt.resolution);
 			evt.setCanceled(true);
 		}
-		else if (evt.type == ElementType.CROSSHAIRS && ChromaItems.KILLAURAGUN.matchWith(is)) {
+		else if (evt.type == ElementType.CROSSHAIRS && ChromaItems.CAPITALSTRIKE.matchWith(is)) {
 			this.renderKillAuraCrosshair(evt, gsc);
 		}
 		else if (evt.type == ElementType.HEALTH && Chromabilities.HEALTH.enabledOn(ep)) {
@@ -523,8 +524,8 @@ public class ChromaOverlays {
 		double z = -1000;
 
 		int n = 4;
-		int tick = ItemKillAuraGun.getUseTick();
-		double t = (double)n*tick/ItemKillAuraGun.CHARGE_TIME;
+		int tick = ItemCapitalStrike.getUseTick();
+		double t = (double)n*tick/ItemCapitalStrike.CHARGE_TIME;
 		//t++; //basic frame
 		int p = MathHelper.ceiling_double_int(t);
 		int m = (int)t;
@@ -535,15 +536,15 @@ public class ChromaOverlays {
 			GL11.glPushMatrix();
 			double a = 0;
 			if (i == 1 || i == -1) {
-				int t2 = ItemKillAuraGun.getUnboundedUseTick();
-				if (t2 > ItemKillAuraGun.CHARGE_TIME) {
-					t2 = ItemKillAuraGun.CHARGE_TIME+t2%ItemKillAuraGun.CHARGE_TIME;
+				int t2 = ItemCapitalStrike.getUnboundedUseTick();
+				if (t2 > ItemCapitalStrike.CHARGE_TIME) {
+					t2 = ItemCapitalStrike.CHARGE_TIME+t2%ItemCapitalStrike.CHARGE_TIME;
 				}
 				a = -Math.pow(t2*0.5, 2);
 			}
 			if (a != 0) {
 				GL11.glTranslated(w/2, h/2, 0);
-				GL11.glRotated(a, 0, 0, 1);
+				GL11.glRotated(CapitalStrikeRenderer.getNetRotation(Minecraft.getMinecraft().thePlayer), 0, 0, 1);
 				GL11.glTranslated(-w/2, -h/2, 0);
 			}
 			String i2 = String.valueOf(i);

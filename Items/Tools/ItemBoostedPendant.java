@@ -43,14 +43,14 @@ public class ItemBoostedPendant extends ItemPendant implements PoweredItem {
 
 	@Override
 	protected boolean isEnhanced(ItemStack is) {
-		return !ChromaOptions.POWEREDPENDANTS.getState() || ToolChargingSystem.instance.getCharge(is) > 0;
+		return !ChromaOptions.POWEREDPENDANTS.getState() || ToolChargingSystem.instance.getCharge(this.getColor(is), is) > 0;
 	}
 
 	@Override
 	protected void onTick(ItemStack is, World world, EntityPlayer ep, int slot) {
 		if (ChromaOptions.POWEREDPENDANTS.getState()) {
 			//ToolChargingSystem.instance.tryChargeFromPlayer(is, ep);
-			ToolChargingSystem.instance.removeCharge(is, this.getChargeConsumptionRate(ep, world, is), ep);
+			ToolChargingSystem.instance.removeCharge(is, this.getColor(is), this.getChargeConsumptionRate(ep, world, is), ep);
 		}
 	}
 
@@ -58,13 +58,13 @@ public class ItemBoostedPendant extends ItemPendant implements PoweredItem {
 	public void addInformation(ItemStack is, EntityPlayer ep, List li, boolean vb) {
 		super.addInformation(is, ep, li, vb);
 		if (ChromaOptions.POWEREDPENDANTS.getState())
-			li.add(String.format("Energy: %.2f%s", 100F*ToolChargingSystem.instance.getCharge(is)/this.getMaxCharge(), "%"));
+			li.add(String.format("Energy: %.2f%s", 100F*ToolChargingSystem.instance.getCharge(this.getColor(is), is)/this.getMaxCharge(), "%"));
 	}
 
 	@Override
 	protected void addNBTForCreative(ItemStack item) {
 		if (ChromaOptions.POWEREDPENDANTS.getState()) {
-			ToolChargingSystem.instance.addCharge(item, MAX_CHARGE);
+			ToolChargingSystem.instance.addCharge(item, this.getColor(item), MAX_CHARGE);
 		}
 	}
 
@@ -120,8 +120,8 @@ public class ItemBoostedPendant extends ItemPendant implements PoweredItem {
 
 	@Override
 	@SideOnly(Side.CLIENT)
-	public void doChargeFX(EntityItem ei, int charge) {
-		ItemPoweredChromaTool.doStandardChargeFX(ei, charge);
+	public void doChargeFX(EntityItem ei, CrystalElement e, int charge) {
+		ItemPoweredChromaTool.doStandardChargeFX(ei, e, charge);
 	}
 
 	@Override
@@ -164,8 +164,18 @@ public class ItemBoostedPendant extends ItemPendant implements PoweredItem {
 		return 1;
 	}
 
-	public boolean replaceOriginal() {
+	public boolean replaceOriginalBookEntry() {
 		return false;
+	}
+
+	@Override
+	public boolean isMultiColor() {
+		return false;
+	}
+
+	@Override
+	public boolean acceptsColor(ItemStack in, CrystalElement e) {
+		return e == this.getColor(in);
 	}
 
 }

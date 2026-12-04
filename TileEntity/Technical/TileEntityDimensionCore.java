@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -47,9 +48,11 @@ import Reika.ChromatiCraft.Registry.ChromaBlocks;
 import Reika.ChromatiCraft.Registry.ChromaSounds;
 import Reika.ChromatiCraft.Registry.ChromaTiles;
 import Reika.ChromatiCraft.Registry.CrystalElement;
+import Reika.ChromatiCraft.Registry.ExtraChromaIDs;
 import Reika.ChromatiCraft.Render.Particle.EntityCCBlurFX;
 import Reika.ChromatiCraft.Render.Particle.EntityCCFloatingSeedsFX;
 import Reika.ChromatiCraft.Render.Particle.EntityLaserFX;
+import Reika.ChromatiCraft.TileEntity.Decoration.TileEntityCrystalMusic;
 import Reika.ChromatiCraft.World.Dimension.ChromaDimensionManager;
 import Reika.ChromatiCraft.World.Dimension.ChunkProviderChroma;
 import Reika.DragonAPI.Exception.RegistrationException;
@@ -81,6 +84,7 @@ public class TileEntityDimensionCore extends TileEntityLocusPoint implements Pla
 	private final HashSet<UUID> playerWhitelist = new HashSet();
 
 	private static final EnumMap<CrystalElement, Coordinate> locations = new EnumMap(CrystalElement.class);
+	private static final EnumMap<CrystalElement, Coordinate> locationsOverworld = new EnumMap(CrystalElement.class);
 	private static final EnumMap<CrystalElement, HashSet<CrystalElement>> beams = new EnumMap(CrystalElement.class);
 	private static final ArrayList<ArrayList<ImmutablePair<CrystalElement, Integer>>>[] melody = new ArrayList[2];
 
@@ -108,6 +112,16 @@ public class TileEntityDimensionCore extends TileEntityLocusPoint implements Pla
 		addColor(CrystalElement.MAGENTA, 14, 11, 34);
 		addColor(CrystalElement.ORANGE, 8, 11, 28);
 		addColor(CrystalElement.WHITE, 5, 11, 24);
+
+		for (int i = 0; i < 16; i++) {
+			CrystalElement e = CrystalElement.elements[i];
+			Coordinate music = TileEntityCrystalMusic.getCoordinate(e);
+			Coordinate c = music.scale(3);
+			if (c.xCoord == 0 || c.zCoord == 0 || Math.abs(c.xCoord) == Math.abs(c.zCoord)) {
+				c = c.offset((int)Math.signum(c.xCoord), 0, (int)Math.signum(c.zCoord));
+			}
+			locationsOverworld.put(e, c);
+		}
 
 		for (int i = 0; i < 16; i++) {
 			CrystalElement e = CrystalElement.elements[i];
@@ -397,13 +411,14 @@ public class TileEntityDimensionCore extends TileEntityLocusPoint implements Pla
 		if (tick%sp == 0) {
 			ArrayList<ArrayList<ImmutablePair<CrystalElement, Integer>>> song = melody[(ChunkProviderChroma.getMonumentGenerator().hashCode() ^ Minecraft.getMinecraft().hashCode())%melody.length];
 			ArrayList<ImmutablePair<CrystalElement, Integer>> li = song.get((int)((tick/sp)%song.size()));
+			boolean dim = world.provider.dimensionId != ExtraChromaIDs.DIMID.getValue();
 			for (ImmutablePair<CrystalElement, Integer> p : li) {
 				if (p.left == color) {
 					Coordinate cc = this.getCenter();
-					TileEntity tile = cc.getTileEntity(world);
-					if (tile instanceof TileEntityStructControl) {
+					TileEntity tile = dim ? null : cc.getTileEntity(world);
+					if (dim || tile instanceof TileEntityStructControl) {
 						TileEntityStructControl ts = (TileEntityStructControl)tile;
-						if (ts.isMonument()) {
+						if (dim || ts.isMonument()) {
 							float mult = this.getSoundPitch(p.right);
 							//CrystalMusicManager.instance.getRandomScaledDing(color);
 							Collection<CrystalElement> m = this.getColorBeams();
@@ -422,7 +437,7 @@ public class TileEntityDimensionCore extends TileEntityLocusPoint implements Pla
 							}
 							this.createBeamLine(world, x, y, z, cc, color);
 
-							ReikaSoundHelper.playClientSound(ChromaSounds.ORB, x, y, z, 1F/li.size(), mult, false);
+							ReikaSoundHelper.playClientSound(ChromaSounds.ORB, x, y, z, 1F/li.size(), mult, dim);
 							ReikaSoundHelper.playClientSound(ChromaSounds.DING, x, y, z, 0.3F/li.size(), mult);
 
 							int n = 8+rand.nextInt(8);
@@ -508,13 +523,15 @@ public class TileEntityDimensionCore extends TileEntityLocusPoint implements Pla
 	}
 
 	private Coordinate getCenter() {
-		Coordinate c = locations.get(color);
+		Map<CrystalElement, Coordinate> map = worldObj.provider.dimensionId == ExtraChromaIDs.DIMID.getValue() ? locations : locationsOverworld;
+		Coordinate c = map.get(color);
 		return new Coordinate(xCoord-c.xCoord, yCoord-c.yCoord, zCoord-c.zCoord);
 	}
 
 	private Coordinate getOtherColor(CrystalElement e) {
-		Coordinate c = locations.get(color);
-		Coordinate c2 = locations.get(e);
+		Map<CrystalElement, Coordinate> map = worldObj.provider.dimensionId == ExtraChromaIDs.DIMID.getValue() ? locations : locationsOverworld;
+		Coordinate c = map.get(color);
+		Coordinate c2 = map.get(e);
 		return new Coordinate(xCoord-c.xCoord+c2.xCoord, yCoord-c.yCoord+c2.yCoord, zCoord-c.zCoord+c2.zCoord);
 	}
 

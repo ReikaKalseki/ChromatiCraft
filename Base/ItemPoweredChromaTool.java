@@ -26,6 +26,7 @@ import Reika.ChromatiCraft.Magic.ToolChargingSystem;
 import Reika.ChromatiCraft.Magic.ToolChargingSystem.EntityChargingTool;
 import Reika.ChromatiCraft.Magic.Interfaces.ChargingPoint;
 import Reika.ChromatiCraft.Magic.Interfaces.PoweredItem;
+import Reika.ChromatiCraft.Registry.ChromaItems;
 import Reika.ChromatiCraft.Registry.CrystalElement;
 import Reika.ChromatiCraft.Render.Particle.EntityCCBlurFX;
 import Reika.DragonAPI.Instantiable.Effects.EntityBlurFX;
@@ -66,13 +67,13 @@ public abstract class ItemPoweredChromaTool extends ItemChromaTool implements Po
 
 	@Override
 	public final void getSubItems(Item i, CreativeTabs c, List li) {
-		li.add(ToolChargingSystem.instance.getChargedItem(this, 0));
-		li.add(ToolChargingSystem.instance.getChargedItem(this, this.getMaxCharge()));
+		li.add(ChromaItems.getEntryByID(i).getStackOf());
+		li.add(ToolChargingSystem.instance.getFullyChargedItem(this));
 	}
 
 	@Override
 	public void addInformation(ItemStack is, EntityPlayer ep, List li, boolean vb) {
-		li.add(String.format("Energy: %.2f%s", 100F*ToolChargingSystem.instance.getCharge(is)/this.getMaxCharge(), "%"));
+		li.add(String.format("Energy: %.2f%s", 100F*ToolChargingSystem.instance.getCharge(this.getColor(is), is)/this.getMaxCharge(), "%"));
 	}
 
 	@Override
@@ -81,9 +82,10 @@ public abstract class ItemPoweredChromaTool extends ItemChromaTool implements Po
 			EntityPlayer ep = (EntityPlayer)e;
 			//ToolChargingSystem.instance.tryChargeFromPlayer(is, ep);
 			if (this.isActivated(ep, is, held)) {
-				if (ToolChargingSystem.instance.getCharge(is) > 0) {
+				CrystalElement ec = this.getColor(is);
+				if (ToolChargingSystem.instance.getCharge(ec, is) > 0) {
 					if (this.doTick(is, world, ep, held) && !(ep).capabilities.isCreativeMode) {
-						ToolChargingSystem.instance.removeCharge(is, this.getChargeConsumptionRate(ep, world, is), ep);
+						ToolChargingSystem.instance.removeCharge(is, ec, this.getChargeConsumptionRate(ep, world, is), ep);
 					}
 				}
 			}
@@ -111,12 +113,13 @@ public abstract class ItemPoweredChromaTool extends ItemChromaTool implements Po
 	}
 
 	@SideOnly(Side.CLIENT)
-	public void doChargeFX(EntityItem ei, int charge) {
-		doStandardChargeFX(ei, charge);
+	@Override
+	public void doChargeFX(EntityItem ei, CrystalElement e, int charge) {
+		doStandardChargeFX(ei, e, charge);
 	}
 
 	@SideOnly(Side.CLIENT)
-	public static void doStandardChargeFX(EntityItem ei, int charge) {
+	public static void doStandardChargeFX(EntityItem ei, CrystalElement e, int charge) {
 		ItemStack is = ei.getEntityItem();
 		PoweredItem pi = (PoweredItem)is.getItem();
 		if (charge == pi.getMaxCharge()) {
@@ -126,7 +129,7 @@ public abstract class ItemPoweredChromaTool extends ItemChromaTool implements Po
 				double vx = v*Math.cos(Math.toRadians(ang+i));
 				double vz = v*Math.sin(Math.toRadians(ang+i));
 				EntityBlurFX fx = new EntityCCBlurFX(ei.worldObj, ei.posX, (int)ei.posY+0.25, ei.posZ, vx, 0, vz).setLife(40).setRapidExpand().setScale(1.5F);
-				fx.setColor(pi.getColor(is).getColor());
+				fx.setColor(e.getColor());
 				Minecraft.getMinecraft().effectRenderer.addEffect(fx);
 			}
 		}
@@ -135,7 +138,7 @@ public abstract class ItemPoweredChromaTool extends ItemChromaTool implements Po
 			double[] vel = ReikaPhysicsHelper.polarToCartesian(v, itemRand.nextDouble()*360, itemRand.nextDouble()*360);
 			float s = 1+itemRand.nextFloat();
 			EntityBlurFX fx = new EntityCCBlurFX(ei.worldObj, ei.posX, (int)ei.posY+0.25, ei.posZ, vel[0], vel[1], vel[2]).setLife(40).setScale(s).setColliding();
-			fx.setColor(pi.getColor(is).getColor());
+			fx.setColor(e.getColor());
 			Minecraft.getMinecraft().effectRenderer.addEffect(fx);
 		}
 	}
@@ -179,8 +182,16 @@ public abstract class ItemPoweredChromaTool extends ItemChromaTool implements Po
 		return 1;
 	}
 
-	public boolean replaceOriginal() {
+	public boolean replaceOriginalBookEntry() {
 		return false;
+	}
+
+	public final boolean isMultiColor() {
+		return false;
+	}
+
+	public final boolean acceptsColor(ItemStack in, CrystalElement e) {
+		return e == this.getColor(in);
 	}
 
 }

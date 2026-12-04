@@ -66,7 +66,6 @@ import Reika.DragonAPI.Instantiable.Data.Maps.MultiMap;
 import Reika.DragonAPI.Instantiable.Data.Maps.MultiMap.CollectionType;
 import Reika.DragonAPI.Instantiable.Data.Maps.PluralMap;
 import Reika.DragonAPI.Instantiable.Data.Maps.TileEntityCache;
-import Reika.DragonAPI.Instantiable.Event.SetBlockEvent;
 import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -117,31 +116,19 @@ public class CrystalNetworker implements TickHandler {
 
 	}
 
-	@SubscribeEvent
-	public void markChunkCache(SetBlockEvent.Post evt) {
-		if (!evt.world.isRemote) {
-			WorldChunk wc = new WorldChunk(evt.dimensionID(), evt.chunkLocation);
+	public void markChunkCache(World world, int x, int y, int z, int cx, int cz) {
+		if (!world.isRemote) {
+			WorldChunk wc = new WorldChunk(world.provider.dimensionId, cx, cz);
 			Collection<CrystalLink> c = losCache.get(wc);
 			if (c != null) {
-				Coordinate loc = new Coordinate(evt.xCoord, evt.yCoord, evt.zCoord);
+				Coordinate loc = new Coordinate(x, y, z);
 				for (CrystalLink l : c) {
-					/*
-					WorldLocation l1 = l.loc1;
-					WorldLocation l2 = l.loc2;
-
-					boolean close = l1.isWithinSquare(evt.world, evt.xCoord, evt.yCoord, evt.zCoord, 2) || l2.isWithinSquare(evt.world, evt.xCoord, evt.yCoord, evt.zCoord, 2);
-					double[] angs = close ? null : ReikaPhysicsHelper.cartesianToPolar(l1.xCoord-l2.xCoord, l1.yCoord-l2.yCoord, l1.zCoord-l2.zCoord);
-					double[] angs2 = close ? null : ReikaPhysicsHelper.cartesianToPolar(l1.xCoord-evt.xCoord, l1.yCoord-evt.yCoord, l1.zCoord-evt.zCoord);
-					//Only check link if block near it
-					//ReikaJavaLibrary.pConsole(Arrays.toString(angs)+" , "+Arrays.toString(angs2));
-					if (close || (ReikaMathLibrary.approxrAbs(angs[1], angs2[1], 5) && ReikaMathLibrary.approxrAbs(angs[2], angs2[2], 5))) {
-					 */
 					if (l.containsBlock(loc)) {
 						l.needsCalculation = true;
 						//ReikaJavaLibrary.pConsole("Invalidating LOS for "+l+" (#"+System.identityHashCode(l)+")");
 
 						//Kill active flows if blocked
-						for (CrystalFlow p : flows.get(evt.dimensionID())) {
+						for (CrystalFlow p : flows.get(world.provider.dimensionId)) {
 							if (!toBreak.contains(p) && p.containsLink(l) && !p.checkLineOfSight(l)) { //make only link check, not entire path
 								CrystalNetworkLogger.logFlowBreak(p, FlowFail.SIGHT);
 								this.schedulePathBreak(p);

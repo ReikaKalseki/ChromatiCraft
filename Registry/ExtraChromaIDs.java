@@ -52,7 +52,7 @@ public enum ExtraChromaIDs implements IDRegistry {
 	HARVESTLEVELID(	"Enchantment IDs", 		"Harvest Boost ID", 			96, 	Enchantment.class),
 	AIRMINERID(		"Enchantment IDs", 		"Air Miner ID", 				97, 	Enchantment.class),
 	PHASINGID(		"Enchantment IDs", 		"Armor Breach ID",				98, 	Enchantment.class),
-	BOSSKILLID(		"Enchantment IDs", 		"Capital Strike ID",			99, 	Enchantment.class),
+	//BOSSKILLID(		"Enchantment IDs", 		"Capital Strike ID",			99, 	Enchantment.class),
 	AUTOCOLLECTID(	"Enchantment IDs", 		"Inventory Insertion ID",		100, 	Enchantment.class),
 	DATAKEEPERID(	"Enchantment IDs",		"Identity Retention ID",		101,	Enchantment.class),
 	MINETIMEID(		"Enchantment IDs",		"Consistent Efficiency ID",		102,	Enchantment.class),

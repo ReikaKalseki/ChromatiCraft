@@ -133,6 +133,8 @@ public enum ChromaIcons implements IconEnum {
 	ANGLER("anglerlight"),
 	ANGLER_BASIC("anglerlight_basic"),
 	COLORRING("color-ring"),
+	FRACTALROSE("fractal-rose"),
+	TWIST2("twist2"),
 	;
 
 	private IIcon icon;

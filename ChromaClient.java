@@ -67,6 +67,7 @@ import Reika.ChromatiCraft.Entity.EntityThrownGem;
 import Reika.ChromatiCraft.Entity.EntityTunnelNuker;
 import Reika.ChromatiCraft.Entity.EntityVacuum;
 import Reika.ChromatiCraft.Items.Tools.ItemDataCrystal.EntityDataCrystal;
+import Reika.ChromatiCraft.Magic.Lore.LoreScriptRenderer;
 import Reika.ChromatiCraft.ModInterface.EntityChromaManaBurst;
 import Reika.ChromatiCraft.Models.ColorizableSlimeModel;
 import Reika.ChromatiCraft.Registry.AdjacencyUpgrades;
@@ -100,6 +101,7 @@ import Reika.ChromatiCraft.Render.Entity.RenderThrownGem;
 import Reika.ChromatiCraft.Render.Entity.RenderTunnelNuker;
 import Reika.ChromatiCraft.Render.Entity.RenderVacuum;
 import Reika.ChromatiCraft.Render.Item.AltarItemRenderer;
+import Reika.ChromatiCraft.Render.Item.CapitalStrikeRenderer;
 import Reika.ChromatiCraft.Render.Item.ChromaItemRenderer;
 import Reika.ChromatiCraft.Render.Item.DataCrystalRenderer;
 import Reika.ChromatiCraft.Render.Item.EnderCrystalRenderer;
@@ -218,10 +220,13 @@ public class ChromaClient extends ChromaCommon {
 
 		MinecraftForgeClient.registerItemRenderer(ChromaItems.DATACRYSTAL.getItemInstance(), new DataCrystalRenderer());
 		MinecraftForgeClient.registerItemRenderer(ChromaItems.STRUCTMAP.getItemInstance(), new StructureMapRenderer(items));
+		MinecraftForgeClient.registerItemRenderer(ChromaItems.CAPITALSTRIKE.getItemInstance(), new CapitalStrikeRenderer());
 
 		RenderSlime slimeRenderer = (RenderSlime)RenderManager.instance.entityRenderMap.get(EntitySlime.class);
 		slimeRenderer.scaleAmount = new ColorizableSlimeModel(0);
 		ChromatiCraft.logger.log("Overriding Slime Renderer Edge Model.");
+
+		LoreScriptRenderer.instance.toString(); //init class
 	}
 
 	@Override

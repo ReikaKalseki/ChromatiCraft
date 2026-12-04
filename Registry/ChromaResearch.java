@@ -339,6 +339,7 @@ public enum ChromaResearch implements ProgressElement, ProgressAccess {
 	RECIPECACHE(		ChromaItems.RECIPECACHE,	ResearchLevel.MULTICRAFT,		ProgressStage.MULTIBLOCK),
 	ETHERPENDANT(		ChromaItems.ETHERPENDANT,	ResearchLevel.MULTICRAFT,		ProgressStage.LUMA, ProgressStage.END),
 	STRUCTMAP(			ChromaItems.STRUCTMAP,		ResearchLevel.RAWEXPLORE,		ProgressStage.ANYSTRUCT, ProgressStage.TOWER, ProgressStage.ARTEFACT),
+	CAPITALSTRIKE(		ChromaItems.CAPITALSTRIKE,	ResearchLevel.MULTICRAFT,		ProgressStage.KILLDRAGON, ProgressStage.KILLWITHER),
 
 	RESOURCEDESC("Resources", ""),
 	BERRIES("Berries",				ChromaItems.BERRY.getStackOf(CrystalElement.ORANGE),	ResearchLevel.RAWEXPLORE,	ProgressStage.DYETREE),
@@ -648,7 +649,7 @@ public enum ChromaResearch implements ProgressElement, ProgressAccess {
 		}
 		if (item != null && item.getItemInstance() instanceof PoweredItem) {
 			PoweredItem i = (PoweredItem)item.getItemInstance();
-			return ToolChargingSystem.instance.getChargedItem((Item & PoweredItem)i, i.getMaxCharge());
+			return ToolChargingSystem.instance.getFullyChargedItem((Item & PoweredItem)i);
 		}
 		return iconItem;
 	}
@@ -1097,7 +1098,7 @@ public enum ChromaResearch implements ProgressElement, ProgressAccess {
 		String ret = ChromaDescriptions.getNotes(this, 0);
 		if (item != null && item.getItemInstance() instanceof DynamicallyGeneratedSubpage) {
 			DynamicallyGeneratedSubpage iw = (DynamicallyGeneratedSubpage)this.getItem().getItemInstance();
-			if (!iw.replaceOriginal()) {
+			if (!iw.replaceOriginalBookEntry()) {
 				ret += (ret.isEmpty() ? "" : "\n")+iw.getNotes(subpage);
 			}
 		}

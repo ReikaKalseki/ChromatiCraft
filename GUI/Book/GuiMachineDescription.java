@@ -24,10 +24,13 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
 
 import Reika.ChromatiCraft.ChromatiCraft;
+import Reika.ChromatiCraft.Auxiliary.ChromaBookData;
 import Reika.ChromatiCraft.Auxiliary.ChromaDescriptions;
 import Reika.ChromatiCraft.Auxiliary.Interfaces.ComplexAOE;
+import Reika.ChromatiCraft.Auxiliary.Render.ChromaFontRenderer;
 import Reika.ChromatiCraft.Base.GuiDescription;
 import Reika.ChromatiCraft.Base.TileEntity.ChargedCrystalPowered;
 import Reika.ChromatiCraft.Base.TileEntity.TileEntityAdjacencyUpgrade;
@@ -35,6 +38,8 @@ import Reika.ChromatiCraft.Base.TileEntity.TileEntityRelayPowered;
 import Reika.ChromatiCraft.Magic.ElementTagCompound;
 import Reika.ChromatiCraft.Magic.Interfaces.CrystalReceiver;
 import Reika.ChromatiCraft.ModInterface.Bees.TileEntityLumenAlveary;
+import Reika.ChromatiCraft.ModInterface.ThaumCraft.GuiAspectFormer;
+import Reika.ChromatiCraft.ModInterface.ThaumCraft.TileEntityAspectFormer;
 import Reika.ChromatiCraft.Registry.AdjacencyUpgrades;
 import Reika.ChromatiCraft.Registry.ChromaGuis;
 import Reika.ChromatiCraft.Registry.ChromaItems;
@@ -45,17 +50,25 @@ import Reika.ChromatiCraft.Render.ISBRH.CrystalRenderer;
 import Reika.ChromatiCraft.TileEntity.TileEntityLumenWire.CheckType;
 import Reika.ChromatiCraft.TileEntity.Auxiliary.TileEntityFocusCrystal.CrystalTier;
 import Reika.ChromatiCraft.TileEntity.Auxiliary.TileEntityFunctionRelay;
+import Reika.DragonAPI.DragonAPICore;
 import Reika.DragonAPI.ModList;
+import Reika.DragonAPI.ASM.DependentMethodStripper.ModDependent;
 import Reika.DragonAPI.Instantiable.ItemSpecificEffectDescription;
 import Reika.DragonAPI.Instantiable.Data.Proportionality;
 import Reika.DragonAPI.Instantiable.Data.Immutable.BlockBox;
 import Reika.DragonAPI.Instantiable.Data.Immutable.Coordinate;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
+import Reika.DragonAPI.Libraries.Java.ReikaObfuscationHelper;
 import Reika.DragonAPI.Libraries.Rendering.ReikaColorAPI;
 import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
+import Reika.DragonAPI.ModInteract.DeepInteract.ReikaThaumHelper;
 import Reika.DragonAPI.Objects.LineType;
 
+import thaumcraft.api.aspects.Aspect;
+
 public class GuiMachineDescription extends GuiDescription {
+
+	private static final boolean isThaumAvailable = ModList.THAUMCRAFT.isLoaded() || (ReikaObfuscationHelper.isDeObfEnvironment() && DragonAPICore.isReikasComputer());
 
 	private float renderq = 22.5F;
 
@@ -76,6 +89,8 @@ public class GuiMachineDescription extends GuiDescription {
 
 	@Override
 	protected PageType getGuiLayout() {
+		if (page == ChromaResearch.ASPECT && subpage >= 2)
+			return PageType.PYLONCAST;
 		return PageType.PLAIN;
 	}
 
@@ -83,6 +98,8 @@ public class GuiMachineDescription extends GuiDescription {
 	protected int getMaxSubpage() {
 		if (page == ChromaResearch.ALVEARY && ModList.FORESTRY.isLoaded())
 			return 1+TileEntityLumenAlveary.getEffectSet().size();
+		if (page == ChromaResearch.ASPECT && isThaumAvailable)
+			return 1+GuiAspectFormer.getAspectList(player).size();
 		/*
 		int max = super.getMaxSubpage();
 		if (max == 0 && this.getUsedEnergy() != null)
@@ -98,6 +115,8 @@ public class GuiMachineDescription extends GuiDescription {
 	protected String getText(int subpage) {
 		if (page == ChromaResearch.ALVEARY)
 			return super.getText(subpage);
+		if (page == ChromaResearch.ASPECT && subpage >= 2)
+			return "";
 		switch(pageList.get(subpage)) {
 			case AOE:
 				return "This construct has a complex area of effect, shown here.\n\nMore intensely colored tiles indicate stronger effect relative to weakly colored ones.";
@@ -164,6 +183,9 @@ public class GuiMachineDescription extends GuiDescription {
 		}
 		else if (page == ChromaResearch.ALVEARY && subpage > 1) {
 			this.drawNotesGraphics(posX, posY);
+		}
+		else if (page == ChromaResearch.ASPECT && subpage > 1) {
+			this.drawNotesGraphics(posX, posY+8);
 		}
 		else {
 			switch (pageList.get(subpage)) {
@@ -270,9 +292,63 @@ public class GuiMachineDescription extends GuiDescription {
 					v5.draw();
 				}
 				break;
+			case ASPECT:
+				if (subpage > 1 && isThaumAvailable)
+					this.drawAspectPage(posX, posY);
+				break;
 			default:
 				break;
 		}
+	}
+
+	@ModDependent(ModList.THAUMCRAFT)
+	private void drawAspectPage(int posX, int posY) {
+		ArrayList<Aspect> li = new ArrayList(GuiAspectFormer.getAspectList(player));
+		ReikaThaumHelper.sortAspectList(li);
+		Aspect a = li.get(subpage-2);
+		ChromaBookData.drawEnergyCostPage(posX, posY, TileEntityAspectFormer.getAspectCost(a), a.getName().hashCode());
+
+		ChromaFontRenderer.FontType.LEXICON.drawString(a.getName(), posX+7+22, posY+9, 0xffffff);
+
+		Tessellator v5 = Tessellator.instance;
+		int s = 16;
+		int w = s;
+		int tx = posX+7;
+		int ty = posY+5;
+		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		v5.startDrawingQuads();
+		v5.setColorOpaque_I(0xff000000);
+		v5.addVertex(tx, ty+s, 0);
+		v5.addVertex(tx+w, ty+s, 0);
+		v5.addVertex(tx+w, ty, 0);
+		v5.addVertex(tx, ty, 0);
+		v5.draw();
+		ResourceLocation loc = a.getImage();
+		mc.renderEngine.bindTexture(loc);
+		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		v5.startDrawingQuads();
+		v5.setColorOpaque_I(a.getColor());
+		/*
+		if (diff < 0) {
+			int over = j-a;
+			if (over > 0) {
+				w -= over;
+				//ReikaJavaLibrary.pConsole(ca.getName()+" : "+over);
+			}
+		}
+		else if (diff > 0) {
+			int over = tx+s-xSize-j+16;
+			if (over > 0) {
+				w -= over;
+				//ReikaJavaLibrary.pConsole(ca.getName()+" : "+a+" > "+over);
+			}
+		}*/
+		float tw = (float)w/s;
+		v5.addVertexWithUV(tx, ty+s, 0, 0, 1);
+		v5.addVertexWithUV(tx+w, ty+s, 0, tw, 1);
+		v5.addVertexWithUV(tx+w, ty, 0, tw, 0);
+		v5.addVertexWithUV(tx, ty, 0, 0, 0);
+		v5.draw();
 	}
 
 	@Override

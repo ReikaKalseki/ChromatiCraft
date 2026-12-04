@@ -11,7 +11,7 @@ import Reika.DragonAPI.IO.Shaders.ShaderRegistry.ShaderDomain;
 
 public enum ChromaShaders implements ShaderHook {
 
-	//Block/Entity
+	//Block
 	PYLON(),
 	DIMCORE(),
 	AURALOC(),
@@ -22,8 +22,13 @@ public enum ChromaShaders implements ShaderHook {
 	WARPNODE(),
 	WARPNODE_OPEN(),
 	STRUCTCONTROL(),
+
+	//Entity
 	DIMGLOWCLOUD(),
 	VACGUN(),
+
+	//Item
+	CAPITALSTRIKE(ShaderDomain.MANUAL),
 
 	//FX
 	LENSPARTICLE(),
@@ -37,6 +42,7 @@ public enum ChromaShaders implements ShaderHook {
 	PYLONAURA(),
 	UAZONE(),
 	ENDRING(),
+	//BLOOM(),
 
 	//Ritual-related
 	PYLONTURBO$OVERBRIGHT(),
@@ -115,6 +121,11 @@ public enum ChromaShaders implements ShaderHook {
 	public void onPreRender(ShaderProgram s) {
 		s.setEnabled(intensity > 0);
 		s.setIntensity(intensity);
+
+		//if (this == BLOOM) {
+		//	GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+		//	EXTFramebufferObject.glGenerateMipmapEXT(GL11.GL_TEXTURE_2D);
+		//}
 	}
 
 	public void setIntensity(float f) {

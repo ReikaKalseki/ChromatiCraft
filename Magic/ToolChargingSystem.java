@@ -1,6 +1,8 @@
 package Reika.ChromatiCraft.Magic;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
@@ -55,41 +57,55 @@ public class ToolChargingSystem {
 
 	}
 
-	public int getChargeRate(ItemStack is) {
-		int get = this.getCharge(is);
+	public int getChargeRate(CrystalElement e, ItemStack is) {
+		int get = this.getCharge(e, is);
 		int base = (int)(5*Math.min(20, 1+100*ReikaMathLibrary.cosInterpolation(0, this.getItem(is).getMaxCharge(), get)));
 		return this.getItem(is).getChargeRate(is, base);
 	}
 
-	public <I extends Item & PoweredItem> ItemStack getChargedItem(I item, int charge) {
+	public <I extends Item & PoweredItem> ItemStack getFullyChargedItem(I item) {
 		ItemStack is = new ItemStack(item);
-		this.addCharge(is, charge);
+		EnumSet<CrystalElement> set = item.isMultiColor() ? EnumSet.allOf(CrystalElement.class) : EnumSet.of(item.getColor(is));
+		for (CrystalElement e : set) {
+			if (!item.acceptsColor(is, e))
+				continue;
+			this.addCharge(is, e, item.getMaxCharge());
+		}
 		return is;
 	}
 
-	public int addCharge(ItemStack is, int amt) {
-		int get = this.getCharge(is);
+	public int addCharge(ItemStack is, CrystalElement e, int amt) {
+		int get = this.getCharge(e, is);
 		amt = Math.min(amt, this.getItem(is).getMaxCharge()-get);
-		this.setCharge(is, get+amt);
+		this.setCharge(is, e, get+amt);
 		return amt;
 	}
 
-	public int removeCharge(ItemStack is, int amt, EntityPlayer ep) {
+	public int removeCharge(ItemStack is, CrystalElement e, int amt, EntityPlayer ep) {
 		if (ItemEfficiencyCrystal.isActive(ep))
 			amt = Math.max(1, amt/3);
-		int get = this.getCharge(is);
+		int get = this.getCharge(e, is);
 		amt = Math.min(get, amt);
-		this.setCharge(is, get-amt);
+		this.setCharge(is, e, get-amt);
 		return amt;
 	}
 
-	private void setCharge(ItemStack is, int amt) {
+	private void setCharge(ItemStack is, CrystalElement e, int amt) {
 		if (is.stackTagCompound == null)
 			is.stackTagCompound = new NBTTagCompound();
-		int max = this.getItem(is).getMaxCharge();
-		is.stackTagCompound.setInteger("charge", MathHelper.clamp_int(amt, 0, max));
+		PoweredItem pi = this.getItem(is);
+		int max = pi.getMaxCharge();
+		int amt2 = MathHelper.clamp_int(amt, 0, max);
+		if (pi.isMultiColor()) {
+			ElementTagCompound tag = ElementTagCompound.createFromNBT(is.stackTagCompound.getCompoundTag("chargeComplex"));
+			tag.setTag(e, amt2);
+			tag.writeToNBT("chargeComplex", is.stackTagCompound);
+		}
+		else {
+			is.stackTagCompound.setInteger("charge", amt2);
+		}
 		if (this.getItem(is).hasChargeStates())
-			is.setItemDamage(this.getItem(is).getChargeState(this.getCharge(is)/(float)max));
+			is.setItemDamage(this.getItem(is).getChargeState(this.getCharge(e, is)/(float)max));
 	}
 	/*
 	public void tryChargeFromPlayer(ItemStack is, EntityPlayer ep) {
@@ -113,40 +129,48 @@ public class ToolChargingSystem {
 		return (PoweredItem)is.getItem();
 	}
 
-	public final int getCharge(ItemStack is) {
-		return is.stackTagCompound != null ? is.stackTagCompound.getInteger("charge") : 0;
+	public final int getCharge(CrystalElement e, ItemStack is) {
+		if (is.stackTagCompound == null)
+			return 0;
+		if (is.stackTagCompound.hasKey("chargeComplex"))
+			return ElementTagCompound.createFromNBT(is.stackTagCompound.getCompoundTag("chargeComplex")).getValue(e);
+		return is.stackTagCompound.getInteger("charge");
 	}
 
 	public boolean tickItem(EntityItem ei) {
 		ItemStack is = ei.getEntityItem();
 		PoweredItem pi = this.getItem(is);
-		int charge = this.getCharge(is);
-		if (!ei.worldObj.isRemote) {
-			if (charge < pi.getMaxCharge()) {
-				WorldLocation loc = new WorldLocation(ei);
-				TemporaryCrystalReceiver r = new TemporaryCrystalReceiver(loc, 0, CHARGE_RANGE, 0.0625, ResearchLevel.ENDGAME);
-				CrystalElement e = pi.getColor(is);
-				r.addColorRestriction(e);
-				int amt = this.getChargeRate(is);
-				//CrystalSource s = CrystalNetworker.instance.findSourceWithX(r, e, amt, range, true);
-				CrystalSource s = CrystalNetworker.instance.getNearestTileOfType(r, CrystalSource.class, CHARGE_RANGE);
-				if (s != null && s.isConductingElement(e)) {
-					float rate = s.getDroppedItemChargeRate(is);
-					if (rate > 0) {
-						amt *= rate;
-						s.drain(e, amt*4);
-						amt = this.scaleChargeRate(amt, ei, is, s, loc);
-						this.addCharge(is, amt);
-						ReikaPacketHelper.sendEntitySyncPacket(DragonAPIInit.packetChannel, ei, 32);
-						//ReikaJavaLibrary.pConsole(this.getCharge(is)+" (+"+this.getChargeRate(is)+", f="+(this.getCharge(is)/(float)MAX_CHARGE));
+		EnumSet<CrystalElement> set = pi.isMultiColor() ? EnumSet.allOf(CrystalElement.class) : EnumSet.of(pi.getColor(is));
+		for (CrystalElement e : set) {
+			if (!pi.acceptsColor(is, e))
+				continue;
+			int charge = this.getCharge(e, is);
+			if (!ei.worldObj.isRemote) {
+				if (charge < pi.getMaxCharge()) {
+					WorldLocation loc = new WorldLocation(ei);
+					TemporaryCrystalReceiver r = new TemporaryCrystalReceiver(loc, 0, CHARGE_RANGE, 0.0625, ResearchLevel.ENDGAME);
+					r.addColorRestriction(e);
+					int amt = this.getChargeRate(e, is);
+					//CrystalSource s = CrystalNetworker.instance.findSourceWithX(r, e, amt, range, true);
+					CrystalSource s = CrystalNetworker.instance.getNearestTileOfType(r, CrystalSource.class, CHARGE_RANGE);
+					if (s != null && s.isConductingElement(e)) {
+						float rate = s.getDroppedItemChargeRate(is);
+						if (rate > 0) {
+							amt *= rate;
+							s.drain(e, amt*4);
+							amt = this.scaleChargeRate(amt, ei, is, s, loc);
+							this.addCharge(is, e, amt);
+							ReikaPacketHelper.sendEntitySyncPacket(DragonAPIInit.packetChannel, ei, 32);
+							//ReikaJavaLibrary.pConsole(this.getCharge(is)+" (+"+this.getChargeRate(is)+", f="+(this.getCharge(is)/(float)MAX_CHARGE));
+						}
 					}
+					r.destroy();
 				}
-				r.destroy();
 			}
-		}
-		else {
-			if (charge > 0) {
-				pi.doChargeFX(ei, charge);
+			else {
+				if (charge > 0) {
+					pi.doChargeFX(ei, e, charge);
+				}
 			}
 		}
 		return false;
@@ -169,7 +193,11 @@ public class ToolChargingSystem {
 	public void renderItemAux(RenderItem ri, ItemStack is, ItemRenderType type) {
 		if (type == ItemRenderType.INVENTORY && (GuiScreen.isShiftKeyDown() || RenderItemInSlotEvent.isRenderingStackHovered(is))) {
 			ReikaTextureHelper.bindTerrainTexture();
-			CrystalElement e = this.getItem(is).getColor(is);
+			PoweredItem pi = this.getItem(is);
+			EnumSet<CrystalElement> set = pi.isMultiColor() ? EnumSet.allOf(CrystalElement.class) : EnumSet.of(pi.getColor(is));
+			set.removeIf(e -> !pi.acceptsColor(is, e));
+			ArrayList<CrystalElement> li = new ArrayList(set);
+			CrystalElement e = li.get((int)((System.currentTimeMillis()/1000)%li.size()));
 			GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
 			GL11.glPushMatrix();
 			GL11.glColor4f(1, 1, 1, 1);

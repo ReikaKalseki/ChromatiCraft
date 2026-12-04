@@ -67,6 +67,7 @@ import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.gen.feature.WorldGenAbstractTree;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.EnumPlantType;
@@ -141,12 +142,12 @@ import Reika.ChromatiCraft.Magic.WarpNetwork;
 import Reika.ChromatiCraft.Magic.Artefact.UABombingEffects;
 import Reika.ChromatiCraft.Magic.Artefact.UATrades.UATrade;
 import Reika.ChromatiCraft.Magic.Enchantment.EnchantmentAggroMask;
-import Reika.ChromatiCraft.Magic.Enchantment.EnchantmentBossKill;
 import Reika.ChromatiCraft.Magic.Enchantment.EnchantmentDataKeeper;
 import Reika.ChromatiCraft.Magic.Enchantment.EnchantmentPhasingSequence;
 import Reika.ChromatiCraft.Magic.Enchantment.EnchantmentUseRepair;
 import Reika.ChromatiCraft.Magic.Enchantment.EnchantmentWeaponAOE;
 import Reika.ChromatiCraft.Magic.Lore.LoreManager;
+import Reika.ChromatiCraft.Magic.Network.CrystalNetworker;
 import Reika.ChromatiCraft.Magic.Progression.ProgressStage;
 import Reika.ChromatiCraft.ModInterface.MystPages;
 import Reika.ChromatiCraft.ModInterface.Bees.ChromaBeeHelpers;
@@ -239,7 +240,7 @@ import Reika.DragonAPI.Instantiable.Event.PigZombieAggroSpreadEvent;
 import Reika.DragonAPI.Instantiable.Event.PlayerKeepInventoryEvent;
 import Reika.DragonAPI.Instantiable.Event.PlayerPlaceBlockEvent;
 import Reika.DragonAPI.Instantiable.Event.PlayerSprintEvent;
-import Reika.DragonAPI.Instantiable.Event.SetBlockEvent;
+import Reika.DragonAPI.Instantiable.Event.SetBlockEvent.BlockSetWatcherPost;
 import Reika.DragonAPI.Instantiable.Event.SlotEvent.AddToSlotEvent;
 import Reika.DragonAPI.Instantiable.Event.SlotEvent.ClickItemInSlotEvent;
 import Reika.DragonAPI.Instantiable.Event.SlotEvent.RemoveFromSlotEvent;
@@ -249,7 +250,6 @@ import Reika.DragonAPI.Instantiable.Event.VillagerTradeEvent;
 import Reika.DragonAPI.Instantiable.Event.Client.SinglePlayerLogoutEvent;
 import Reika.DragonAPI.Instantiable.IO.PacketTarget;
 import Reika.DragonAPI.Interfaces.Block.SemiUnbreakable;
-import Reika.DragonAPI.Interfaces.Entity.ClampedDamage;
 import Reika.DragonAPI.Interfaces.Item.ActivatedInventoryItem;
 import Reika.DragonAPI.Libraries.ReikaAABBHelper;
 import Reika.DragonAPI.Libraries.ReikaDirectionHelper;
@@ -267,6 +267,7 @@ import Reika.DragonAPI.Libraries.Registry.ReikaItemHelper;
 import Reika.DragonAPI.Libraries.Registry.ReikaParticleHelper;
 import Reika.DragonAPI.Libraries.Registry.ReikaTreeHelper;
 import Reika.DragonAPI.Libraries.World.ReikaBlockHelper;
+import Reika.DragonAPI.Libraries.World.ReikaWorldHelper;
 import Reika.DragonAPI.ModInteract.ReikaTwilightHelper;
 import Reika.DragonAPI.ModInteract.DeepInteract.ReikaMystcraftHelper;
 import Reika.DragonAPI.ModInteract.DeepInteract.ReikaThaumHelper;
@@ -296,7 +297,7 @@ import forestry.api.multiblock.IAlvearyComponent;
 import thaumcraft.api.aspects.Aspect;
 import thaumcraft.common.entities.monster.EntityWisp;
 
-public class ChromaticEventManager {
+public class ChromaticEventManager implements BlockSetWatcherPost {
 
 	public static final ChromaticEventManager instance = new ChromaticEventManager();
 
@@ -675,10 +676,31 @@ public class ChromaticEventManager {
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.LOWEST)
-	public void updateFakeSkyBlocks(SetBlockEvent.Post evt) {
-		if (!evt.isWorldgen)
-			BlockFakeSky.updateColumn(evt.world, evt.xCoord, evt.yCoord, evt.zCoord);
+	@Override
+	public boolean postBlockSet(Chunk ch, int x, int y, int z, Block b, int meta) {
+		boolean flag = false;
+		if (ReikaWorldHelper.isChunkPastCompletelyFinishedGenerating(ch)) {
+			World world = ch.worldObj;
+			BlockFakeSky.updateColumn(world, x, y, z);
+			TileEntityCrystalBroadcaster.updateAirCaches(world, x, y, z);
+			CrystalNetworker.instance.markChunkCache(world, x, y, z, ch.xPosition, ch.zPosition);
+			if (world.provider.dimensionId == ExtraChromaIDs.DIMID.getValue()) {
+				if (CheatingPreventionSystem.instance.isBannedDimensionBlock(b, meta)) {
+					//ArrayList<ItemStack> li = b.getDrops(evt.world, evt.xCoord, evt.yCoord, evt.zCoord, meta, 0);
+					world.setBlock(x, y, z, Blocks.air);
+					flag = true;
+					//ReikaItemHelper.dropItems(evt.world, evt.xCoord+0.5, evt.yCoord+0.5, evt.zCoord+0.5, li);
+					ReikaSoundHelper.playSoundAtBlock(world, x, y, z, "random.explode");
+					ReikaParticleHelper.EXPLODE.spawnAroundBlock(world, x, y, z, 2);
+					List<EntityPlayer> li = world.getEntitiesWithinAABB(EntityPlayer.class, ReikaAABBHelper.getBlockAABB(x, y, z).expand(6, 4.5, 6));
+					for (EntityPlayer ep : li) {
+						CheatingPreventionSystem.instance.punishCheatingPlayer(ep);
+						ProgressStage.STRUCTCHEAT.stepPlayerTo(ep);
+					}
+				}
+			}
+		}
+		return flag;
 	}
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
@@ -804,12 +826,6 @@ public class ChromaticEventManager {
 			if (evt.item.age >= ItemFertilitySeed.INITIAL_DELAY)
 				evt.setCanceled(true);
 		}
-	}
-
-	@SubscribeEvent
-	public void reloadBroacastAirCache(SetBlockEvent.Post evt) {
-		if (!evt.isWorldgen)
-			TileEntityCrystalBroadcaster.updateAirCaches(evt.world, evt.xCoord, evt.yCoord, evt.zCoord);
 	}
 
 	/*
@@ -1180,26 +1196,6 @@ public class ChromaticEventManager {
 		}
 	}
 
-	@SubscribeEvent //fallback
-	public void banDimensionBlocks(SetBlockEvent.Post evt) {
-		if (evt.world.provider.dimensionId == ExtraChromaIDs.DIMID.getValue() && !evt.isWorldgen) {
-			Block b = evt.getBlock();
-			int meta = evt.getMetadata();
-			if (CheatingPreventionSystem.instance.isBannedDimensionBlock(b, meta)) {
-				//ArrayList<ItemStack> li = b.getDrops(evt.world, evt.xCoord, evt.yCoord, evt.zCoord, meta, 0);
-				evt.setBlock(Blocks.air);
-				//ReikaItemHelper.dropItems(evt.world, evt.xCoord+0.5, evt.yCoord+0.5, evt.zCoord+0.5, li);
-				ReikaSoundHelper.playSoundAtBlock(evt.world, evt.xCoord, evt.yCoord, evt.zCoord, "random.explode");
-				ReikaParticleHelper.EXPLODE.spawnAroundBlock(evt.world, evt.xCoord, evt.yCoord, evt.zCoord, 2);
-				List<EntityPlayer> li = evt.world.getEntitiesWithinAABB(EntityPlayer.class, ReikaAABBHelper.getBlockAABB(evt.xCoord, evt.yCoord, evt.zCoord).expand(6, 4.5, 6));
-				for (EntityPlayer ep : li) {
-					CheatingPreventionSystem.instance.punishCheatingPlayer(ep);
-					ProgressStage.STRUCTCHEAT.stepPlayerTo(ep);
-				}
-			}
-		}
-	}
-
 	@SubscribeEvent
 	public void showLiedParticles(LivingUpdateEvent evt) {
 		if (evt.entityLiving instanceof EntityCreature && !evt.entityLiving.worldObj.isRemote) {
@@ -1408,7 +1404,7 @@ public class ChromaticEventManager {
 			}
 		}
 	}
-
+	/*
 	@SubscribeEvent
 	public void applyBossKill(LivingAttackEvent evt) {
 		DamageSource src = evt.source;
@@ -1450,7 +1446,7 @@ public class ChromaticEventManager {
 			}
 		}
 	}
-
+	 */
 	@SubscribeEvent
 	public void applyAOE(LivingAttackEvent evt) {
 		if (evt.getClass() != LivingAttackEvent.class)
@@ -2752,6 +2748,11 @@ public class ChromaticEventManager {
 				}
 			}
 		}
+	}
+
+	@Override
+	public int watcherSortIndex() {
+		return Integer.MAX_VALUE;
 	}
 
 

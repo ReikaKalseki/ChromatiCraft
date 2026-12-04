@@ -71,10 +71,8 @@ public class ArtefactSpawner implements TickHandler {
 	@Override
 	public void tick(TickType type, Object... tickData) {
 		EntityPlayer pl = (EntityPlayer)tickData[0];
-		if (pl.worldObj.isRemote) {
-			this.updateShader(pl.worldObj);
+		if (pl.worldObj.isRemote)
 			return;
-		}
 		if (!UnknownArtefactGenerator.instance.canGenerateIn(pl.worldObj)) {
 			artefacts.clear();
 			return;
@@ -207,7 +205,7 @@ public class ArtefactSpawner implements TickHandler {
 	}
 
 	@SideOnly(Side.CLIENT)
-	private void updateShader(World world) {
+	public void updateShader(World world) {
 		if (this.isShaderActive(world)) {
 			ChromaShaders.UAZONE.refresh();
 			ChromaShaders.UAZONE.rampUpIntensity(0.008F, 1.005F);

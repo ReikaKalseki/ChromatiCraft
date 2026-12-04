@@ -7,6 +7,6 @@ public interface DynamicallyGeneratedSubpage {
 
 	public int getMaxSubpage();
 
-	public boolean replaceOriginal();
+	public boolean replaceOriginalBookEntry();
 
 }

@@ -19,8 +19,10 @@ import Reika.ChromatiCraft.Auxiliary.RecipeManagers.CastingRecipe.MultiBlockCast
 import Reika.ChromatiCraft.Registry.ChromaOptions;
 import Reika.DragonAPI.ModInteract.DeepInteract.ReikaThaumHelper;
 
+@Deprecated
 public class AspectFormerRecipe extends MultiBlockCastingRecipe {
 
+	@Deprecated
 	public AspectFormerRecipe(ItemStack out, ItemStack main) {
 		super(out, main);
 
@@ -41,14 +43,16 @@ public class AspectFormerRecipe extends MultiBlockCastingRecipe {
 		this.addAuxItem(Items.iron_ingot, -2, 4);
 	}
 
+	@Deprecated
 	@Override
 	public boolean canRunRecipe(TileEntity te, EntityPlayer ep) {
 		return super.canRunRecipe(te, ep) && (!ChromaOptions.HARDTHAUM.getState() || ReikaThaumHelper.isResearchComplete(ep, "INFUSION"));
 	}
 
+	@Deprecated
 	@Override
 	public int getTypicalCraftedAmount() {
-		return 8;
+		return 1;
 	}
 
 }

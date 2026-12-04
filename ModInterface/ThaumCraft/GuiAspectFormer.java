@@ -315,6 +315,10 @@ public class GuiAspectFormer extends GuiLetterSearchable<Aspect> {
 	 */
 	@Override
 	protected Collection<Aspect> getAllEntries(EntityPlayer ep) {
+		return getAspectList(ep);
+	}
+
+	public static Collection<Aspect> getAspectList(EntityPlayer ep) {
 		if (!ModList.THAUMCRAFT.isLoaded() && DragonAPICore.isReikasComputer() && ReikaObfuscationHelper.isDeObfEnvironment())
 			return ReikaThaumHelper.getAllAspects();
 		return ReikaThaumHelper.getAllDiscoveredAspects(ep);

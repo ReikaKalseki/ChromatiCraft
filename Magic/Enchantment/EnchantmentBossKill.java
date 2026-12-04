@@ -17,7 +17,7 @@ import net.minecraft.item.ItemStack;
 import Reika.ChromatiCraft.Base.ChromaticEnchantment;
 import Reika.ChromatiCraft.Magic.Progression.ProgressStage;
 
-
+@Deprecated
 public class EnchantmentBossKill extends ChromaticEnchantment {
 
 	private static DamageProfile[] damageFraction = {
@@ -27,25 +27,30 @@ public class EnchantmentBossKill extends ChromaticEnchantment {
 			new DamageProfile(2, 250, 100),
 	};
 
+	@Deprecated
 	public EnchantmentBossKill(int id) {
 		super(id, EnumEnchantmentType.weapon);
 	}
 
+	@Deprecated
 	@Override
 	public int getMaxLevel() {
 		return damageFraction.length;
 	}
 
+	@Deprecated
 	@Override
 	public boolean canApply(ItemStack is) {
 		return EnumEnchantmentType.weapon.canEnchantItem(is.getItem()) || EnumEnchantmentType.bow.canEnchantItem(is.getItem());
 	}
 
+	@Deprecated
 	@Override
 	public boolean isVisibleToPlayer(EntityPlayer ep, int level) {
 		return ProgressStage.KILLDRAGON.isPlayerAtStage(ep) || ProgressStage.KILLWITHER.isPlayerAtStage(ep);
 	}
 
+	@Deprecated
 	public static float getDamageDealt(EntityLivingBase e, int lvl) {
 		float max = e.getMaxHealth();
 		DamageProfile dp = damageFraction[lvl-1];
