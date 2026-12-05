@@ -13,13 +13,19 @@ import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.ChromatiCraft.Items.Tools.Powered.ItemCapitalStrike;
 import Reika.ChromatiCraft.Magic.ToolChargingSystem;
 import Reika.ChromatiCraft.Models.ModelCapitalStrike;
+import Reika.DragonAPI.Auxiliary.ReikaSpriteSheets;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
+import Reika.DragonAPI.Libraries.MathSci.ReikaMathLibrary;
 import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
 import Reika.DragonAPI.Libraries.Rendering.ReikaRenderHelper;
 
 public class CapitalStrikeRenderer implements IItemRenderer {
 
 	private final ModelCapitalStrike model = new ModelCapitalStrike("TCN/CapitalStrike.obj");
+
+	private static final double ROTOR_ACCEL = 0.5;
+	private static final double ROTOR_MAX_SPEED = 90;
+	private static final double ROTOR_DECEL_TICKS = 40;
 
 	public boolean handleRenderType(ItemStack item, IItemRenderer.ItemRenderType type) {
 		return true;
@@ -40,10 +46,12 @@ public class CapitalStrikeRenderer implements IItemRenderer {
 		float t = 0;
 		EntityPlayer ep = null;
 		float ptick = ReikaRenderHelper.getPartialTickTime();
-		if (holder instanceof EntityPlayer && ((EntityPlayer)holder).getItemInUse() != null) {
-			t = ((EntityPlayer)holder).getItemInUseDuration() + ptick;
+		if (holder instanceof EntityPlayer) {
 			ep = (EntityPlayer)holder;
+			if (ep.getItemInUse() != null)
+				t = ep.getItemInUseDuration() + ptick;
 		}
+		float lighting = 1;
 		switch(type) {
 			case ENTITY:
 				GL11.glTranslated(0, 1, -0.25);
@@ -62,26 +70,50 @@ public class CapitalStrikeRenderer implements IItemRenderer {
 				GL11.glScaled(0.5, 0.5, 0.5);
 				break;
 			case INVENTORY:
+				lighting = 0;
 				GL11.glTranslated(0.4, 0.4, 0);
 				GL11.glScaled(2, 2, 2);
 				break;
 			default:
 				break;
 		}
-		ReikaTextureHelper.bindTexture(ChromatiCraft.class, "Textures/Items/CapitalStrike.png");
-		float tf = t/item.CHARGE_TIME;
-		model.drawStator(fakeOn ? 1 : Math.min(1, tf*2));
-		model.drawRotors(fakeOn ? (System.currentTimeMillis()*0.2)%360D : this.getNetRotation(t, 0.5, 90));
-		model.drawCore(fakeOn ? 0 : Math.min(1, tf));
-		GL11.glPopMatrix();
-		if (type == ItemRenderType.INVENTORY) {
-			if (is.stackTagCompound == null || !is.stackTagCompound.getBoolean("tooltip"))
-				ToolChargingSystem.instance.renderItemAux(ReikaGuiAPI.itemRenderer, is, type);
+		float recoil = 0;
+		int chargeTime = item.getChargeTime(is);
+		float tf = Math.min(1, t/chargeTime);
+		float fold = Math.min(1, tf*2);
+		if (ep != null && tf <= 0) {
+			int dt = item.getTicksSinceLastUsed();
+			if (dt > 0) {
+				float maxFrac = item.getChargeLevelAtLastStop()/(float)chargeTime;
+				if (dt > 0 && dt < 25 && maxFrac >= 0.5)
+					recoil = maxFrac*(dt <= 4 ? (dt-1)/4F : (float)ReikaMathLibrary.linterpolate(dt, 4, 25, 1, 0, true));
+				if (dt > 0 && dt < 4) {
+					float maxfold = Math.min(1, maxFrac*2);
+					fold = Math.max(fold, maxfold*(1-dt/4F));
+				}
+			}
 		}
+		ReikaTextureHelper.bindTexture(ChromatiCraft.class, "Textures/Items/CapitalStrike.png");
+		model.drawStator(fakeOn ? 1 : tf, fakeOn ? 1 : fold, lighting);
+
+		double ang = getBarrelRotation(t, item.getChargeLevelAtLastStop(), item.getTicksSinceLastUsed());
+
+		model.drawRotors(tf, fakeOn ? /*(System.currentTimeMillis()*0.2)%360D*/1 : ang);
+		model.drawCore(fakeOn ? 0 : tf, recoil);
+		if (type == ItemRenderType.INVENTORY) {
+			if (is.stackTagCompound == null || !is.stackTagCompound.getBoolean("tooltip")) {
+				ReikaSpriteSheets.prepareInvRender();
+				double s = 0.5;
+				GL11.glScaled(s, s, s);
+				GL11.glTranslated(0.3125, 0.375, 0);
+				ToolChargingSystem.instance.renderItemAux(ReikaGuiAPI.itemRenderer, is, type);
+			}
+		}
+		GL11.glPopMatrix();
 	}
 
 	public static double getNetRotation(EntityPlayer ep) {
-		return getNetRotation(ep.getItemInUseDuration() + ReikaRenderHelper.getPartialTickTime(), 0.5, 90);
+		return getBarrelRotation(ep.getItemInUseDuration() + ReikaRenderHelper.getPartialTickTime(), ItemCapitalStrike.getChargeLevelAtLastStop(), ItemCapitalStrike.getTicksSinceLastUsed());
 	}
 
 	private static double getNetRotation(double t, double da, double max) {
@@ -90,5 +122,35 @@ public class CapitalStrikeRenderer implements IItemRenderer {
 		double tmax = max / da;
 		double half = 0.5*da;
 		return t <= tmax ? half * t * t : half * tmax * tmax + (max * (t - tmax));
+	}
+
+	private static double getBarrelRotation(double chargeTicks, int peakChargeTicks, int ticksSinceLastUse) {
+		if (chargeTicks > 0)
+			return getNetRotation(chargeTicks, ROTOR_ACCEL, ROTOR_MAX_SPEED);
+
+		if (peakChargeTicks <= 0)
+			return 0;
+
+		double startAngle = getNetRotation(peakChargeTicks, ROTOR_ACCEL, ROTOR_MAX_SPEED);
+		double v0 = Math.min(ROTOR_ACCEL * peakChargeTicks, ROTOR_MAX_SPEED);
+		double c1 = v0 * ROTOR_DECEL_TICKS;
+
+		double minMonotonicTarget = Math.ceil((startAngle + c1 / 3) / 360) * 360;
+		double next360 = (Math.floor(startAngle / 360) + 1) * 360;
+		double naturalEnd = startAngle + 0.5 * v0 * ROTOR_DECEL_TICKS;
+
+		double targetAngle = Math.max(Math.max(next360, minMonotonicTarget), Math.round(naturalEnd / 360) * 360);
+
+		double u = Math.max(0, ticksSinceLastUse);
+		if (u >= ROTOR_DECEL_TICKS)
+			return targetAngle;
+
+		double deltaTheta = targetAngle - startAngle;
+		double s = u / ROTOR_DECEL_TICKS;
+
+		double c2 = 3 * deltaTheta - 2 * c1;
+		double c3 = c1 - 2 * deltaTheta;
+
+		return startAngle + (c1 * s) + (c2 * s * s) + (c3 * s * s * s);
 	}
 }

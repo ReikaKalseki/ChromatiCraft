@@ -79,6 +79,7 @@ public class ChromaFX {
 	private static final Random rand = new Random();
 
 	private static final ColorBlendList FOCUS_CRYSTAL_PARTICLES = new ColorBlendList(6, 0x45ff45, 0x45ff45, 0x45ff45, 0xff4040, 0xff4040, 0xff4040, 0xff4040, 0xff4040, 0xff4040, 0x22aaff, 0x22aaff, 0x22aaff, 0x22aaff, 0xb220ff, 0xb220ff);
+	public static final ColorBlendList CHROMASTONE = new ColorBlendList(6, 0xE9E9E9, 0xE273E2, 0xE9E9E9, 0x70DDF0, 0xE9E9E9, 0x61F093, 0xE9E9E9, 0xF0EC67, 0xE9E9E9, 0xF06161);
 
 	public static void drawFillBar(CrystalElement e, int x, int y, int w, int h, float f) {
 		GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);

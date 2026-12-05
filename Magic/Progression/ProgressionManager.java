@@ -771,7 +771,7 @@ public class ProgressionManager implements ProgressRegistry {
 
 		@Override
 		public String getFormatting() {
-			return color.getChatColorString();
+			return color.getChatColorString(false);
 		}
 
 		@Override
@@ -832,7 +832,7 @@ public class ProgressionManager implements ProgressRegistry {
 
 		@Override
 		public String getFormatting() {
-			return color.getChatColorString();
+			return color.getChatColorString(false);
 		}
 
 		@Override

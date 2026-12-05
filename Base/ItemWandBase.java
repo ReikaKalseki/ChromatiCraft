@@ -80,7 +80,7 @@ public abstract class ItemWandBase extends ItemChromaTool implements Dynamically
 		StringBuilder sb = new StringBuilder();
 		sb.append("Base usage requires: \n");
 		for (CrystalElement e : energy.elementSet()) {
-			sb.append((color ? e.getChatColorString() : "")+" "+e.displayName/*+": "+energy.getValue(e)*/+"\n");
+			sb.append((color ? e.getChatColorString(true) : "")+" "+e.displayName/*+": "+energy.getValue(e)*/+"\n");
 		}
 		return sb.toString();
 	}

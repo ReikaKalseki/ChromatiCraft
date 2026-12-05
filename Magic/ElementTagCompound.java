@@ -249,7 +249,9 @@ public final class ElementTagCompound {
 	public float divide(ElementTagCompound tag) {
 		float f = Float.MAX_VALUE;
 		for (CrystalElement e : tag.elementSet()) {
-			f = Math.min(f, this.getValue(e)/(float)tag.getValue(e));
+			float denom = tag.getValue(e);
+			if (denom > 0)
+				f = Math.min(f, this.getValue(e)/denom);
 		}
 		return f;
 	}

@@ -30,6 +30,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IProjectile;
+import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityFireball;
@@ -39,6 +40,7 @@ import net.minecraft.tileentity.MobSpawnerBaseLogic;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityMobSpawner;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
@@ -353,10 +355,14 @@ public class ChromaAux {
 	}
 
 	public static void doPylonAttack(CrystalElement color, EntityLivingBase e, float amt) {
-		doPylonAttack(color, e, amt, false, 0, false);
+		doPylonAttack(color, e, amt, null);
 	}
 
-	public static void doPylonAttack(CrystalElement color, EntityLivingBase e, float amt, boolean taperNew, int looting, boolean progress) {
+	public static void doPylonAttack(CrystalElement color, EntityLivingBase e, float amt, EntityPlayer ep) {
+		doPylonAttack(color, e, amt, false, 0, false, ep);
+	}
+
+	public static void doPylonAttack(CrystalElement color, EntityLivingBase e, float amt, boolean taperNew, int looting, boolean progress, EntityPlayer dealer) {
 		final float originalAmt = amt;
 
 		if (e instanceof EntityPlayer) {
@@ -385,12 +391,21 @@ public class ChromaAux {
 
 		float last = e.getHealth();
 
-		e.attackEntityFrom(ChromatiCraft.pylonDamage[color == null ? 16 : color.ordinal()], amt);
+		DamageSource src = dealer != null ? DamageSource.causePlayerDamage(dealer) : ChromatiCraft.pylonDamage[color == null ? 16 : color.ordinal()];
+
+		if (e instanceof EntityDragon) {
+			EntityDragon ed = (EntityDragon)e;
+			ed.attackEntityFromPart(ed.dragonPartHead, src, amt);
+		}
+		else {
+			e.attackEntityFrom(src, amt);
+		}
 
 		if (e.getHealth() > Math.max(0, last-originalAmt)) {
+			e.hurtResistantTime = 0;
 			if (originalAmt >= last) { //kill
 				e.setHealth(0.1F);
-				e.attackEntityFrom(ChromatiCraft.pylonDamage[color == null ? 16 : color.ordinal()], Float.MAX_VALUE);
+				e.attackEntityFrom(src, Float.MAX_VALUE);
 			}
 			else
 				e.setHealth(last-originalAmt);

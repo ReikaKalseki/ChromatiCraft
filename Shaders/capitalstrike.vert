@@ -1,5 +1,16 @@
+varying vec4 vLightMapColor;
+uniform sampler2D bgl_LightMapTexture;
+
 void main() {
     vec4 vert = gl_Vertex;
 	gl_Position = gl_ModelViewProjectionMatrix * vert;
     texcoord = vec2(gl_MultiTexCoord0);
+	
+    vec2 lightMapCoords = vec2(gl_MultiTexCoord1);
+	//lightMapCoords *= 15.0/16.0;
+	//lightMapCoords += 1.0/32.0;
+	lightMapCoords /= 256.0;
+    vLightMapColor = min(texture2D(bgl_LightMapTexture, lightMapCoords)+vec4(0.25), vec4(1.0));
+	
+	gl_FrontColor = gl_Color;
 }

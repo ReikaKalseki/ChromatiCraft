@@ -29,6 +29,7 @@ import Reika.ChromatiCraft.Magic.Progression.ProgressAccess;
 import Reika.ChromatiCraft.Magic.Progression.ProgressionManager;
 import Reika.DragonAPI.Instantiable.Data.Maps.MultiMap;
 import Reika.DragonAPI.Instantiable.Data.Maps.MultiMap.CollectionType;
+import Reika.DragonAPI.Instantiable.Rendering.BasicFontRenderer;
 import Reika.DragonAPI.Interfaces.IconEnum;
 import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
 import Reika.DragonAPI.Libraries.Registry.ReikaDyeHelper;
@@ -241,8 +242,8 @@ public enum CrystalElement implements IconEnum, OverlayColor, ProgressAccess, Cr
 		}
 	}
 
-	public String getChatColorString() {
-		return chat.toString();
+	public String getChatColorString(boolean allowFullColor) {
+		return allowFullColor ? ((char)BasicFontRenderer.RGB_FORMAT_MARKER)+String.format("%06x", rgb & 0xFFFFFF) : chat.toString();
 	}
 
 	public static CrystalElement getByName(String s) {

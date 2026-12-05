@@ -73,7 +73,8 @@ public abstract class ItemPoweredChromaTool extends ItemChromaTool implements Po
 
 	@Override
 	public void addInformation(ItemStack is, EntityPlayer ep, List li, boolean vb) {
-		li.add(String.format("Energy: %.2f%s", 100F*ToolChargingSystem.instance.getCharge(this.getColor(is), is)/this.getMaxCharge(), "%"));
+		CrystalElement e = this.getColor(is);
+		li.add(String.format("%sEnergy: %.2f%s", e.getChatColorString(true), 100F*ToolChargingSystem.instance.getCharge(e, is)/this.getMaxCharge(), "%"));
 	}
 
 	@Override

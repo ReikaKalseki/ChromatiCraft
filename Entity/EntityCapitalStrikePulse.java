@@ -11,6 +11,7 @@ package Reika.ChromatiCraft.Entity;
 
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityFireball;
@@ -21,8 +22,15 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import Reika.ChromatiCraft.Items.Tools.Powered.ItemCapitalStrike;
+import Reika.ChromatiCraft.Registry.ChromaIcons;
+import Reika.ChromatiCraft.Render.Entity.RenderCapitalStrikePulse;
+import Reika.ChromatiCraft.Render.Particle.EntityCCBlurFX;
 import Reika.DragonAPI.Libraries.ReikaAABBHelper;
+import Reika.DragonAPI.Libraries.Java.ReikaRandomHelper;
 import Reika.DragonAPI.Libraries.MathSci.ReikaMathLibrary;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
 public class EntityCapitalStrikePulse extends EntityFireball {
 
@@ -81,7 +89,10 @@ public class EntityCapitalStrikePulse extends EntityFireball {
 		motionY = my;
 		motionZ = mz;
 
-		if (!worldObj.isRemote) {
+		if (worldObj.isRemote) {
+			this.travelParticles();
+		}
+		else {
 			double distance = ReikaMathLibrary.py3d(posX-spawnX, posY-spawnY, posZ-spawnZ);
 			double dd = distance-ItemCapitalStrike.DAMAGE_FALLOFF_START;
 			if (dd > 0)
@@ -92,6 +103,7 @@ public class EntityCapitalStrikePulse extends EntityFireball {
 			else {
 				AxisAlignedBB box = ReikaAABBHelper.getEntityCenteredAABB(this, 5);
 				List<EntityLivingBase> li = worldObj.getEntitiesWithinAABB(EntityLivingBase.class, box);
+				li.removeIf(e -> !ItemCapitalStrike.isEntityAttackable(e));
 				if (!li.isEmpty()) {
 					int idx = rand.nextInt(li.size());
 					EntityLivingBase e = li.get(idx);
@@ -99,6 +111,29 @@ public class EntityCapitalStrikePulse extends EntityFireball {
 				}
 			}
 		}
+	}
+
+	@SideOnly(Side.CLIENT)
+	private void travelParticles() {
+		int n = ReikaRandomHelper.getRandomBetween(16, 32);
+		for (int i = 0; i < n; i++) {
+			double dv = ReikaRandomHelper.getRandomBetween(0D, 1D);
+			createParticle(worldObj, posX+motionX*dv, posY+motionY*dv, posZ+motionZ*dv);
+		}
+	}
+
+	@SideOnly(Side.CLIENT)
+	public static void createParticle(World world, double x, double y, double z) {
+		double dr = 0.75;
+		double rx = ReikaRandomHelper.getRandomPlusMinus(x, dr);
+		double ry = ReikaRandomHelper.getRandomPlusMinus(y, dr);
+		double rz = ReikaRandomHelper.getRandomPlusMinus(z, dr);
+		EntityCCBlurFX fx = new EntityCCBlurFX(world, rx, ry, rz);
+		float s = (float)ReikaRandomHelper.getRandomBetween(6D, 18D);
+		int l = ReikaRandomHelper.getRandomBetween(20, 50);
+		fx.setIcon(ChromaIcons.FADE_CLOUD).setAlphaFading().setRapidExpand();
+		fx.setScale(s).setLife(l).setColor(RenderCapitalStrikePulse.COLOR);
+		Minecraft.getMinecraft().effectRenderer.addEffect(fx);
 	}
 
 	@Override
@@ -109,10 +144,10 @@ public class EntityCapitalStrikePulse extends EntityFireball {
 		}
 		if (!worldObj.isRemote) {
 			if (mov != null) {
-				if (mov.entityHit == firingPlayer)
-					this.destroy();
-				else if (mov.entityHit instanceof EntityLivingBase)
+				if (mov.entityHit instanceof EntityLivingBase && ItemCapitalStrike.isEntityAttackable((EntityLivingBase)mov.entityHit))
 					this.doAttack((EntityLivingBase)mov.entityHit);
+				else
+					this.destroy();
 			}
 		}
 	}
@@ -123,7 +158,7 @@ public class EntityCapitalStrikePulse extends EntityFireball {
 	}
 
 	private void doAttack(EntityLivingBase e) {
-		ItemCapitalStrike.dealDamage(e, firingTool, (int)(chargeLevel*damageFactor));
+		ItemCapitalStrike.dealDamage(e, firingTool, (int)(chargeLevel*damageFactor), firingPlayer);
 	}
 
 	private void destroy() {

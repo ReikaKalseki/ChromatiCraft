@@ -46,6 +46,7 @@ import Reika.ChromatiCraft.Block.Worldgen.BlockWarpNode.TileEntityWarpNode;
 import Reika.ChromatiCraft.Entity.EntityAbilityFireball;
 import Reika.ChromatiCraft.Entity.EntityAurora;
 import Reika.ChromatiCraft.Entity.EntityBallLightning;
+import Reika.ChromatiCraft.Entity.EntityCapitalStrikePulse;
 import Reika.ChromatiCraft.Entity.EntityChainGunShot;
 import Reika.ChromatiCraft.Entity.EntityChromaEnderCrystal;
 import Reika.ChromatiCraft.Entity.EntityDeathFog;
@@ -79,6 +80,7 @@ import Reika.ChromatiCraft.Registry.ChromaShaders;
 import Reika.ChromatiCraft.Registry.ChromaTiles;
 import Reika.ChromatiCraft.Render.Entity.RenderAurora;
 import Reika.ChromatiCraft.Render.Entity.RenderBallLightning;
+import Reika.ChromatiCraft.Render.Entity.RenderCapitalStrikePulse;
 import Reika.ChromatiCraft.Render.Entity.RenderChainGunShot;
 import Reika.ChromatiCraft.Render.Entity.RenderChromaManaBurst;
 import Reika.ChromatiCraft.Render.Entity.RenderDataCrystal;
@@ -213,6 +215,7 @@ public class ChromaClient extends ChromaCommon {
 		if (ModList.BOTANIA.isLoaded())
 			RenderingRegistry.registerEntityRenderingHandler(EntityChromaManaBurst.class, new RenderChromaManaBurst());
 		RenderingRegistry.registerEntityRenderingHandler(EntityLightShot.class, new RenderLightShot());
+		RenderingRegistry.registerEntityRenderingHandler(EntityCapitalStrikePulse.class, new RenderCapitalStrikePulse());
 		RenderingRegistry.registerEntityRenderingHandler(EntityDeathFog.class, new RenderDeathFog());
 
 		this.registerSpriteSheets();

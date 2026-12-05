@@ -899,7 +899,7 @@ public class TileEntityCrystalPylon extends CrystalTransmitterBase implements Na
 			ChromaSounds.DISCHARGE.playSound(e);
 		}
 
-		ChromaAux.doPylonAttack(color, e, Math.max(this.isEnhanced() ? 10 : 5, e.getHealth()/4F), true, 0, true);
+		ChromaAux.doPylonAttack(color, e, Math.max(this.isEnhanced() ? 10 : 5, e.getHealth()/4F), true, 0, true, null);
 
 		PotionEffect eff = CrystalPotionController.instance.getEffectFromColor(color, 200, 2, false);
 		if (eff != null) {

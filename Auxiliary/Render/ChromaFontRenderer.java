@@ -65,7 +65,10 @@ public class ChromaFontRenderer extends BasicFontRenderer {
 
 	@Override
 	protected void bindTexture() {
-		ReikaTextureHelper.bindTexture(ChromatiCraft.class, type.texture);
+		if (type.texture == null)
+			ReikaTextureHelper.bindFontTexture();
+		else
+			ReikaTextureHelper.bindTexture(ChromatiCraft.class, type.texture);
 	}
 
 	@Override
@@ -103,7 +106,7 @@ public class ChromaFontRenderer extends BasicFontRenderer {
 	protected void readFontTexture() {
 		if (System.currentTimeMillis()-lastReload < 250)
 			return;
-		BufferedImage buf = ReikaImageLoader.readImage(ChromatiCraft.class, type.texture, null);
+		BufferedImage buf = type.texture == null ? ReikaImageLoader.readImage(ReikaTextureHelper.font) : ReikaImageLoader.readImage(ChromatiCraft.class, type.texture, null);
 		int w = buf.getWidth();
 		int h = buf.getHeight();
 		int[] rgb = new int[w*h];
@@ -247,14 +250,15 @@ public class ChromaFontRenderer extends BasicFontRenderer {
 		GUI("gui_font.png"),
 		LEXICON("lexicon_font.png"),
 		HUD("hud_font.png"),
-		OBFUSCATED("obf_font.png"); //replaces the scramble char
+		OBFUSCATED("obf_font.png"), //replaces the scramble char
+		TOOLTIP(null);
 
 		private final String texture;
 		public final String id;
 		public final ChromaFontRenderer renderer;
 
 		private FontType(String s) {
-			texture = "Textures/Font/"+s;
+			texture = s == null ? null : "Textures/Font/"+s;
 			renderer = new ChromaFontRenderer(this);
 			id = DelegateFontRenderer.getRegisteredInstance().addRenderer(renderer);
 		}

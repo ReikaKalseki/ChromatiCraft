@@ -111,7 +111,7 @@ public abstract class ItemChromaBasic extends Item implements MultisheetItem {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public FontRenderer getFontRenderer(ItemStack is) {
-		return null;
+		return ChromaFontRenderer.FontType.TOOLTIP.renderer;
 	}
 
 	@Override

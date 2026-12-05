@@ -209,7 +209,7 @@ public class ChromaOverlays {
 			evt.setCanceled(true);
 		}
 		else if (evt.type == ElementType.CROSSHAIRS && ChromaItems.CAPITALSTRIKE.matchWith(is)) {
-			this.renderKillAuraCrosshair(evt, gsc);
+			this.renderKillAuraCrosshair(evt, is, gsc);
 		}
 		else if (evt.type == ElementType.HEALTH && Chromabilities.HEALTH.enabledOn(ep)) {
 			this.renderBoostedHealthBar(evt, ep);
@@ -511,7 +511,7 @@ public class ChromaOverlays {
 		//GL11.glDisable(GL11.GL_BLEND);
 	}
 
-	private void renderKillAuraCrosshair(RenderGameOverlayEvent.Pre evt, int gsc) {
+	private void renderKillAuraCrosshair(RenderGameOverlayEvent.Pre evt, ItemStack is, int gsc) {
 		GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
 
 		GL11.glEnable(GL11.GL_TEXTURE_2D);
@@ -523,9 +523,10 @@ public class ChromaOverlays {
 		double h = Minecraft.getMinecraft().displayHeight/gsc;
 		double z = -1000;
 
-		int n = 4;
+		int n = 2;
 		int tick = ItemCapitalStrike.getUseTick();
-		double t = (double)n*tick/ItemCapitalStrike.CHARGE_TIME;
+		int chargeTime = ItemCapitalStrike.getChargeTime(is);
+		double t = (double)n*tick/chargeTime;
 		//t++; //basic frame
 		int p = MathHelper.ceiling_double_int(t);
 		int m = (int)t;
@@ -537,8 +538,8 @@ public class ChromaOverlays {
 			double a = 0;
 			if (i == 1 || i == -1) {
 				int t2 = ItemCapitalStrike.getUnboundedUseTick();
-				if (t2 > ItemCapitalStrike.CHARGE_TIME) {
-					t2 = ItemCapitalStrike.CHARGE_TIME+t2%ItemCapitalStrike.CHARGE_TIME;
+				if (t2 > chargeTime) {
+					t2 = chargeTime+t2%chargeTime;
 				}
 				a = -Math.pow(t2*0.5, 2);
 			}

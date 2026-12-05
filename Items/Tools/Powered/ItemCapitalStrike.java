@@ -9,18 +9,25 @@
  ******************************************************************************/
 package Reika.ChromatiCraft.Items.Tools.Powered;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.RenderItem;
+import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnumEnchantmentType;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumAction;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
@@ -31,6 +38,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.IItemRenderer.ItemRenderType;
 
 import Reika.ChromatiCraft.ChromatiCraft;
+import Reika.ChromatiCraft.API.Interfaces.EnchantableItem;
 import Reika.ChromatiCraft.Auxiliary.ChromaAux;
 import Reika.ChromatiCraft.Base.ItemProgressGatedTool;
 import Reika.ChromatiCraft.Entity.EntityCapitalStrikePulse;
@@ -38,6 +46,7 @@ import Reika.ChromatiCraft.Magic.ElementTagCompound;
 import Reika.ChromatiCraft.Magic.ToolChargingSystem;
 import Reika.ChromatiCraft.Magic.Interfaces.ChargingPoint;
 import Reika.ChromatiCraft.Magic.Interfaces.PoweredItem;
+import Reika.ChromatiCraft.Registry.ChromaItems;
 import Reika.ChromatiCraft.Registry.ChromaSounds;
 import Reika.ChromatiCraft.Registry.CrystalElement;
 import Reika.DragonAPI.Exception.RegistrationException;
@@ -46,26 +55,30 @@ import Reika.DragonAPI.Libraries.ReikaEnchantmentHelper;
 import Reika.DragonAPI.Libraries.MathSci.ReikaVectorHelper;
 import Reika.DragonAPI.Libraries.World.ReikaWorldHelper;
 
+import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 
-public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredItem {
+public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredItem, EnchantableItem {
 
-	public static final int CHARGE_TIME = 180;
+	private static final int BASE_CHARGE_TIME = 180;
 	public static final int MAX_ENERGY = 30000;
 
 	public static final int[] DAMAGE = new int[] {150, 250, 400, 1000, 5000, 720000};
 	public static final float[] COST_SCALES = new float[] {1, 0.9F, 0.75F, 0.5F, 0.25F, 0.1F};
+	public static final float[] TIME_SCALES = new float[] {1, 0.95F, 0.9F, 0.8F, 0.667F, 0.5F};
 	public static final int DAMAGE_FALLOFF_START = 60;
 
 	private static final EnumMap<CrystalElement, EnchantmentEffect> effects = new EnumMap(CrystalElement.class);
+	private static final HashMap<Enchantment, EnchantmentEffect> effectsByEnchant = new HashMap();
 
 	private static final ElementTagCompound baseFireCost = new ElementTagCompound().setTag(CrystalElement.PINK, 6000).setTag(CrystalElement.YELLOW, 3000).setTag(CrystalElement.LIME, 1000);
 
 	private static final EnchantmentEffect DAMAGEBOOST = new EnchantmentEffect(CrystalElement.PURPLE, Enchantment.power, 6000, "Substantially increases damage");
 	private static final EnchantmentEffect EFFICIENCY = new EnchantmentEffect(CrystalElement.BLACK, Enchantment.unbreaking, 1000, "Reduces energy consumption");
-	private static final EnchantmentEffect HITSCAN = new EnchantmentEffect(CrystalElement.LIGHTBLUE, Enchantment.infinity, 15000, "Makes effect instantaneous and infinite");
+	private static final EnchantmentEffect HITSCAN = new EnchantmentEffect(CrystalElement.LIGHTGRAY, Enchantment.infinity, 15000, "Makes effect instantaneous and infinite");
+	private static final EnchantmentEffect SPEED = new EnchantmentEffect(CrystalElement.LIGHTBLUE, Enchantment.efficiency, 3000, "Increases charging speed");
 
 	public static class EnchantmentEffect {
 
@@ -81,23 +94,32 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 			description = desc;
 			if (en.getMaxLevel()*costPerLevel > MAX_ENERGY)
 				throw new RegistrationException(ChromatiCraft.instance, "Capital Strike enchant effect '"+e+"' cost too expensive to fit max level: "+en.getMaxLevel()+"*"+costPerLevel+" > "+MAX_ENERGY);
+
+			effects.put(e, this);
+			effectsByEnchant.put(en, this);
 		}
 
-		public int getLevel(ItemStack is) {
+		public int[] getLevel(ItemStack is) {
 			int ench = ReikaEnchantmentHelper.getEnchantmentLevel(Enchantment.power, is);
 			int energy = ToolChargingSystem.instance.getCharge(color, is);
-			return Math.min(ench, energy/costPerLevel);
+			return new int[] {ench, Math.min(ench, energy/this.getActualCost(is))};
+		}
+
+		private int getActualCost(ItemStack is) {
+			int c = costPerLevel;
+			if (this != EFFICIENCY) //prevent stackoverflow
+				c *= getCostScalar(is);
+			return c;
 		}
 
 		public void consumeEnergy(ItemStack is, int lvl, float f, EntityPlayer ep) {
-			int cost = lvl*costPerLevel;
-			ToolChargingSystem.instance.removeCharge(is, color, (int)(cost*f), ep);
+			ToolChargingSystem.instance.removeCharge(is, color, (int)(lvl*costPerLevel*f), ep);
 		}
 
-	}
+		public String getEnchantName() {
+			return StatCollector.translateToLocal(enchantment.getName());
+		}
 
-	private static void addEffect(CrystalElement e, Enchantment en, int cost, String desc) {
-		effects.put(e, new EnchantmentEffect(e, en, cost, desc));
 	}
 
 	public static Map<CrystalElement, EnchantmentEffect> getEnchantmentEffects() {
@@ -107,7 +129,7 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 	public static String getEffectsAsString() {
 		StringBuilder sb = new StringBuilder();
 		for (EnchantmentEffect e : effects.values()) {
-			sb.append(StatCollector.translateToLocal(e.enchantment.getName()));
+			sb.append(e.getEnchantName());
 			sb.append(": ");
 			sb.append(e.description);
 			sb.append(", but adds ");
@@ -119,6 +141,8 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 
 	private static int useTick;
 	private static int useTickUnbounded;
+	private static long lastUsageTime;
+	private static int lastChargeStopLevel;
 
 	public ItemCapitalStrike(int index) {
 		super(index, UseResult.PUNISH);
@@ -126,100 +150,133 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 
 	private boolean fire(ItemStack is, EntityPlayer ep, int power) {
 		power = power+1;
-		int hitscan = HITSCAN.getLevel(is);
+		boolean hitscan = HITSCAN.getLevel(is)[1] > 0;
 		Vec3 look = ep.getLookVec();
-		if (hitscan > 0) {
-			for (float i = 1; i <= 256; i += 0.5) {
-				DecimalPosition looks = ReikaVectorHelper.getPlayerLookCoords(ep, i);
-				AxisAlignedBB fov = looks.getAABB(0.5);
-				List<EntityLivingBase> li = ep.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, fov);
-				for (EntityLivingBase e : li) {
-					if (!ep.equals(e)) {
-						if (isEntityAttackable(e) && ReikaWorldHelper.lineOfSight(ep.worldObj, ep, e))
-							dealDamage(e, is, power);
-						i = 999;
-						break;
+		if (!ep.worldObj.isRemote) {
+			if (hitscan) {
+				for (float i = 1; i <= 256; i += 0.5) {
+					DecimalPosition looks = ReikaVectorHelper.getPlayerLookCoords(ep, i);
+					AxisAlignedBB fov = looks.getAABB(0.5);
+					List<EntityLivingBase> li = ep.worldObj.getEntitiesWithinAABB(EntityLivingBase.class, fov);
+					for (EntityLivingBase e : li) {
+						if (!ep.equals(e)) {
+							if (isEntityAttackable(e) && ReikaWorldHelper.lineOfSight(ep.worldObj, ep, e))
+								dealDamage(e, is, power, ep);
+							i = 999;
+							break;
+						}
 					}
 				}
 			}
-		}
-		else {
-			EntityCapitalStrikePulse e = new EntityCapitalStrikePulse(is, ep, power);
-			Vec3 vec = ep.getLookVec();
-			e.setSpawnPosition(ep.posX+vec.xCoord, ep.posY+vec.yCoord+1.5, ep.posZ+vec.zCoord);
-			ep.worldObj.spawnEntityInWorld(e);
+			else {
+				EntityCapitalStrikePulse e = new EntityCapitalStrikePulse(is, ep, power);
+				Vec3 vec = ep.getLookVec();
+				e.setSpawnPosition(ep.posX+vec.xCoord, ep.posY+vec.yCoord+1.5, ep.posZ+vec.zCoord);
+				ep.worldObj.spawnEntityInWorld(e);
+			}
 		}
 
-		ChromaSounds.KILLAURA.playSound(ep, 1, 0.4F+0.6F*power/CHARGE_TIME);
+		ChromaSounds.KILLAURA.playSound(ep, 1, 0.4F+0.6F*power/this.getChargeTime(is));
 		if (ep.worldObj.isRemote) {
-			doFireParticles(ep, power);
+			doFireParticles(ep, power, hitscan);
 		}
 		else {
-			int effLevel = EFFICIENCY.getLevel(is);
-			float f = COST_SCALES[Math.min(COST_SCALES.length, effLevel)];
-			for (CrystalElement e : baseFireCost.elementSet())
-				ToolChargingSystem.instance.removeCharge(is, e, (int)(baseFireCost.getValue(e)*f), ep);
-			for (EnchantmentEffect e : effects.values())
-				e.consumeEnergy(is, e.getLevel(is), f, ep);
+			if (!ep.capabilities.isCreativeMode) {
+				float f = getCostScalar(is);
+				for (CrystalElement e : baseFireCost.elementSet())
+					ToolChargingSystem.instance.removeCharge(is, e, (int)(baseFireCost.getValue(e)*f), ep);
+				for (EnchantmentEffect e : effects.values())
+					e.consumeEnergy(is, e.getLevel(is)[1], f, ep);
+			}
 		}
 		return false;
+	}
+
+	public static int getChargeTime(ItemStack is) {
+		return (int)(BASE_CHARGE_TIME*(1F-0.1F*TIME_SCALES[Math.min(TIME_SCALES.length, SPEED.getLevel(is)[1])]));
+	}
+
+	public static float getCostScalar(ItemStack is) {
+		int effLevel = EFFICIENCY.getLevel(is)[1];
+		return COST_SCALES[Math.min(COST_SCALES.length, effLevel)];
 	}
 
 	public static boolean isEntityAttackable(EntityLivingBase e) {
 		return e.getMaxHealth() >= 100;
 	}
 
-	public static int dealDamage(EntityLivingBase target, ItemStack is, int charge) {
-		int lvl = DAMAGEBOOST.getLevel(is);
-		float dmg = (float)(DAMAGE[Math.min(DAMAGE.length, lvl)]*Math.pow(charge/(float)CHARGE_TIME, 3));
-		if (lvl >= 5) {
-			ChromaAux.doPylonAttack(null, target, dmg);
+	public static int dealDamage(EntityLivingBase target, ItemStack is, int charge, EntityPlayer ep) {
+		int lvl = DAMAGEBOOST.getLevel(is)[1];
+		float dmg = (float)(DAMAGE[Math.min(DAMAGE.length, lvl)]*Math.pow(charge/(float)getChargeTime(is), 3));
+		if (lvl >= 5 || dmg >= target.getHealth()) {
+			ChromaAux.doPylonAttack(null, target, dmg, ep);
 		}
 		else {
-			target.attackEntityFrom(DamageSource.magic, dmg);
+			if (target instanceof EntityDragon) {
+				EntityDragon ed = (EntityDragon)target;
+				ed.attackEntityFromPart(ed.dragonPartHead, DamageSource.causePlayerDamage(ep), dmg);
+			}
+			else {
+				target.attackEntityFrom(DamageSource.causePlayerDamage(ep), dmg);
+			}
 		}
 		return lvl;
 	}
 
 	@SideOnly(Side.CLIENT)
-	private static void doFireParticles(EntityPlayer ep, int power) {
-
+	private static void doFireParticles(EntityPlayer ep, int power, boolean hitscan) {
+		if (hitscan) {
+			for (float i = 1; i <= 256; i += 0.5) {
+				DecimalPosition looks = ReikaVectorHelper.getPlayerLookCoords(ep, i);
+				EntityCapitalStrikePulse.createParticle(ep.worldObj, looks.xCoord, looks.yCoord, looks.zCoord);
+			}
+		}
 	}
 
 	@Override
 	public void onPlayerStoppedUsing(ItemStack is, World world, EntityPlayer ep, int count) {
-		count = MathHelper.clamp_int(this.getMaxItemUseDuration(is)-count, 0, CHARGE_TIME);
+		count = MathHelper.clamp_int(this.getMaxItemUseDuration(is)-count, 0, this.getChargeTime(is));
 		//ReikaChatHelper.write(power+"  ->  "+charge);
 		if (count > 10)
 			this.fire(is, ep, count);
-		useTick = 0;
-		useTickUnbounded = 0;
+		if (world.isRemote) {
+			lastChargeStopLevel = count;
+			useTick = 0;
+			useTickUnbounded = 0;
+		}
 		ep.setItemInUse(null, 0);
 	}
 
 	@Override
-	public ItemStack onEaten(ItemStack is, World world, EntityPlayer ep)
-	{
+	public ItemStack onEaten(ItemStack is, World world, EntityPlayer ep) {
 		return is;
 	}
 
 	@Override
-	public int getMaxItemUseDuration(ItemStack is)
-	{
+	public int getMaxItemUseDuration(ItemStack is) {
 		return 72000;//CHARGE_TIME;
 	}
 
 	@Override
-	public EnumAction getItemUseAction(ItemStack is)
-	{
+	public EnumAction getItemUseAction(ItemStack is) {
 		return EnumAction.none;
 	}
 
 	@Override
-	public ItemStack onItemRightClick(ItemStack is, World world, EntityPlayer ep)
-	{
-		if (!this.handleUseAllowance(ep))
-			ep.setItemInUse(is, this.getMaxItemUseDuration(is));
+	public ItemStack onItemRightClick(ItemStack is, World world, EntityPlayer ep) {
+		if (!this.handleUseAllowance(ep)) {
+			boolean flag = true;
+			for (CrystalElement e : baseFireCost.elementSet()) {
+				if (ToolChargingSystem.instance.getCharge(e, is) < baseFireCost.getValue(e)) {
+					flag = false;
+					break;
+				}
+			}
+			if (flag || ep.capabilities.isCreativeMode)
+				ep.setItemInUse(is, this.getMaxItemUseDuration(is));
+			else
+				ChromaSounds.ERROR.playSound(ep);
+		}
 		return is;
 	}
 
@@ -227,14 +284,18 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 	public void onUsingTick(ItemStack is, EntityPlayer ep, int count) {
 		//ReikaJavaLibrary.pConsole(count);
 		count = this.getMaxItemUseDuration(is)-count;
-		useTickUnbounded = count;
-		count = MathHelper.clamp_int(count, 0, CHARGE_TIME);
+		if (ep.worldObj.isRemote)
+			useTickUnbounded = count;
+		int chargeTime = getChargeTime(is);
+		count = MathHelper.clamp_int(count, 0, chargeTime);
+		if (ep.worldObj.isRemote)
+			lastUsageTime = ep.worldObj.getTotalWorldTime();
 		if (ep.worldObj.isRemote) {
 			this.doChargingParticles(ep, count);
 			useTick = count;
 		}
 		if (!ep.worldObj.isRemote)
-			ChromaSounds.KILLAURA_CHARGE.playSound(ep, 0.25F+2F*count/CHARGE_TIME, MathHelper.clamp_float(0.5F, 2F*count/CHARGE_TIME, 2F));
+			ChromaSounds.KILLAURA_CHARGE.playSound(ep, 0.25F+2F*count/chargeTime, MathHelper.clamp_float(0.5F, 2F*count/chargeTime, 2F));
 		/*
 		if (count >= CHARGE_TIME-1) {
 			useTick = 0;
@@ -242,6 +303,50 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 			ep.setItemInUse(null, 0);
 		}
 		 */
+	}
+
+	@Override
+	public final void getSubItems(Item i, CreativeTabs c, List li) {
+		li.add(ChromaItems.getEntryByID(i).getStackOf());
+		ItemStack is = ToolChargingSystem.instance.getFullyChargedItem(this);
+		li.add(is.copy());
+		for (EnchantmentEffect eff : effects.values()) {
+			ReikaEnchantmentHelper.applyEnchantment(is, eff.enchantment, eff.enchantment.getMaxLevel());
+			ToolChargingSystem.instance.addCharge(is, eff.color, this.getMaxCharge());
+		}
+		li.add(is.copy());
+	}
+
+	@Override
+	public void addInformation(ItemStack is, EntityPlayer ep, List li, boolean vb) {
+		super.addInformation(is, ep, li, vb);
+		ElementTagCompound has = new ElementTagCompound();
+		for (int i = 0; i < 16; i++) {
+			CrystalElement e = CrystalElement.elements[i];
+			if (this.acceptsColor(is, e)) {
+				int amt = ToolChargingSystem.instance.getCharge(e, is);
+				li.add(String.format("%s%s: %.2f%s", e.getChatColorString(true), e.displayName, 100F*amt/this.getMaxCharge(), "%"));
+				has.setTag(e, amt);
+			}
+		}
+		li.add(String.format("Has enough charge for %d shots", (int)(has.divide(baseFireCost)/getCostScalar(is))));
+		ArrayList<String> li2 = new ArrayList();
+		for (EnchantmentEffect eff : effects.values()) {
+			int[] lvl = eff.getLevel(is);
+			if (lvl[0] > 0) {
+				if (lvl[1] > 0) {
+					li2.add(String.format("  %s%s: (%d shots of charge)", eff.color.getChatColorString(true), eff.enchantment.getTranslatedName(lvl[1]), has.getValue(eff.color)/(lvl[1]*eff.getActualCost(is))));
+				}
+				else {
+					li2.add(String.format("  %s%s: (insufficient charge)", eff.color.getChatColorString(true), eff.enchantment.getTranslatedName(lvl[0])));
+				}
+			}
+		}
+		if (!li2.isEmpty()) {
+			li.add("Effects:");
+			li.addAll(li2);
+		}
+		li.add("--------");
 	}
 
 	@SideOnly(Side.CLIENT)
@@ -252,6 +357,16 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 	@SideOnly(Side.CLIENT)
 	public static int getUnboundedUseTick() {
 		return useTickUnbounded;
+	}
+
+	@SideOnly(Side.CLIENT)
+	public static int getTicksSinceLastUsed() {
+		return (int)Math.max(0, Minecraft.getMinecraft().theWorld.getTotalWorldTime()-lastUsageTime);
+	}
+
+	@SideOnly(Side.CLIENT)
+	public static int getChargeLevelAtLastStop() {
+		return lastChargeStopLevel;
 	}
 
 	@SideOnly(Side.CLIENT)
@@ -370,7 +485,20 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 
 	@Override
 	public boolean acceptsColor(ItemStack in, CrystalElement e) {
-		return baseFireCost.contains(e) || effects.containsKey(e);
+		if (baseFireCost.contains(e))
+			return true;
+		EnchantmentEffect ee = effects.get(e);
+		return ee != null && ee.getLevel(in)[0] > 0;
+	}
+
+	@Override
+	public EnumEnchantmentType getEnchantingCategory() {
+		return EnumEnchantmentType.all;
+	}
+
+	@Override
+	public Result getEnchantValidity(Enchantment e, ItemStack is) {
+		return effectsByEnchant.containsKey(e) ? Result.ALLOW : Result.DENY;
 	}
 
 }

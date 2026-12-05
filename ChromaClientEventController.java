@@ -83,6 +83,8 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.fluids.FluidRegistry;
 
+import Reika.ChromatiCraft.Auxiliary.ChromaFX;
+import Reika.ChromatiCraft.Auxiliary.ChromaStacks;
 import Reika.ChromatiCraft.Auxiliary.Ability.AbilityHelper;
 import Reika.ChromatiCraft.Auxiliary.Ability.AbilityHotkeys;
 import Reika.ChromatiCraft.Auxiliary.Ability.AbilityXRays;
@@ -200,6 +202,7 @@ import Reika.DragonAPI.Instantiable.Event.Client.WinterColorsEvent.WinterFogColo
 import Reika.DragonAPI.Instantiable.Event.Client.WinterColorsEvent.WinterSkyColorsEvent;
 import Reika.DragonAPI.Instantiable.IO.EnumSound;
 import Reika.DragonAPI.Instantiable.IO.PacketTarget;
+import Reika.DragonAPI.Instantiable.Rendering.BasicFontRenderer;
 import Reika.DragonAPI.Interfaces.Registry.TileEnum;
 import Reika.DragonAPI.Interfaces.Registry.TreeType;
 import Reika.DragonAPI.Libraries.ReikaEntityHelper;
@@ -223,6 +226,7 @@ import Reika.DragonAPI.Libraries.World.ReikaBlockHelper;
 import Reika.DragonAPI.Libraries.World.ReikaWorldHelper;
 import Reika.DragonAPI.ModRegistry.ModWoodList;
 
+import codechicken.lib.gui.GuiDraw;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -370,6 +374,24 @@ public class ChromaClientEventController implements ProfileEventWatcher, ChunkWo
 		if (this.isParticleProgramBook(evt.itemStack)) {
 			evt.toolTip.add("Stores particle spawner program:");
 			//evt.toolTip.addAll(BlockBounds.readFromNBT("particleprogram", evt.itemStack.stackTagCompound).toClearString());
+		}
+		else if (ChromaItems.CAPITALSTRIKE.matchWith(evt.itemStack)) {
+			String last = evt.toolTip.get(evt.toolTip.size()-1);
+			while (!last.equals("--------")) {
+				evt.toolTip.remove(last);
+				last = evt.toolTip.get(evt.toolTip.size()-1);
+			}
+			evt.toolTip.remove(evt.toolTip.size()-1);
+		}
+		else if (ReikaItemHelper.matchStacks(evt.itemStack, ChromaStacks.complexIngot)) {
+			String s = evt.toolTip.get(0);
+			StringBuilder sb = new StringBuilder();
+			for (int i = 0; i < s.length(); i++) {
+				sb.append((char)BasicFontRenderer.RGB_FORMAT_MARKER);
+				sb.append(String.format("%06x", ChromaFX.CHROMASTONE.getColor(i*4+System.currentTimeMillis()/30D)));
+				sb.append(s.charAt(i));
+			}
+			evt.toolTip.set(0, sb.toString());
 		}
 	}
 
@@ -710,10 +732,17 @@ public class ChromaClientEventController implements ProfileEventWatcher, ChunkWo
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public void addLumenBurnButton(GuiScreenEvent.InitGuiEvent.Post evt) {
 		EntityPlayer ep = Minecraft.getMinecraft().thePlayer;
+		if (ModList.NEI.isLoaded())
+			this.setNEIFont();
 		if (evt.gui instanceof GuiInventory && ChromaResearchManager.instance.playerHasFragment(ep, ChromaResearch.ITEMBURNER)) {
 			GuiContainer gui = (GuiContainer)evt.gui;
 			evt.buttonList.add(new ButtonItemBurner(gui, gui.guiLeft+(ep.getActivePotionEffects().isEmpty() ? 142 : 82), gui.guiTop+56));
 		}
+	}
+
+	@ModDependent(ModList.NEI)
+	private void setNEIFont() {
+		GuiDraw.fontRenderer = ChromaFontRenderer.FontType.TOOLTIP.renderer;
 	}
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)

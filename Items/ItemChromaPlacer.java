@@ -336,7 +336,7 @@ public class ItemChromaPlacer extends Item implements ISize {
 				CrystalElement e = CrystalElement.elements[i];
 				int amt = tag.getValue(e);
 				String val = String.format("%d%s", Math.round(ReikaMathLibrary.getThousandBase(amt)), ReikaEngLibrary.getSIPrefix(amt));
-				String s = e.getChatColorString()+val+EnumChatFormatting.RESET.toString();
+				String s = e.getChatColorString(true)+val+EnumChatFormatting.RESET.toString();
 				sb.append(s);
 				if (i < 15) {
 					sb.append("/");
