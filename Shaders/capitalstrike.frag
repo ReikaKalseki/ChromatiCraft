@@ -1,9 +1,11 @@
 #import color
+#import noise
 
 uniform float charge;
 uniform float angle;
 uniform int phase;
 uniform float lightingFactor;
+uniform float corruption;
 
 varying vec4 vLightMapColor;
 
@@ -49,11 +51,29 @@ void main() {
 		float rawWave = sin(yNorm * PI * 2.0 * waves + angle*0.01875);
 
 		float crest = max(0.0, (rawWave-0.5)*2.0);
-		float strength = crest * charge * mask;
+		float strength = crest * charge * mask * (1.0 - corruption);
 
 		vec4 waveColor = vec4(min(1.0, orig.r * 1.4), min(1.0, orig.g * 1.75), 1.0, orig.a);
 		strength = max(strength, (0.5+0.5*sin(time * PI * 2.0 * 0.2))*max(0.0, (charge-0.5)*2.0));
-		color = mix(orig, waveColor, strength);
+		vec3 corrupted = rgb2hsb(orig.rgb);
+		corrupted.x = 0.205;
+		corrupted.y = min(1.0, corrupted.y*3.0);
+		corrupted.z = min(max(0.0, corrupted.z-0.8)*5.5, 1.0);
+		corrupted = hsb2rgb(corrupted);
+		vec4 baseColor = vec4(mix(orig.rgb, corrupted, corruption), orig.a);
+		color = mix(baseColor, waveColor, strength);
+		
+		if (corruption > 0.0) {
+			float noiseVal = snoise3d(vec3(texUV*18.0, time*0.012));
+			vec3 dark = rgb2hsb(color.rgb);
+			dark.y = 0.0;
+			dark.z = dark.z*0.05;
+			dark = hsb2rgb(dark);
+			color = mix(color, vec4(dark, color.a), 1.0 - step(mix(0.0, 0.33, corruption), abs(noiseVal)));
+		}
+	}
+	if (corruption > 0.0) {
+		lightIntensity = mix(lightIntensity, 1.0, corruption);
 	}
 
     gl_FragColor = color * gl_Color * mix(vec4(1.0, 1.0, 1.0, 1.0), vLightMapColor, lightIntensity);

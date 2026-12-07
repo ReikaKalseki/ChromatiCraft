@@ -20,7 +20,6 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidHandler;
 
-import Reika.ChromatiCraft.Auxiliary.ChromaStacks;
 import Reika.ChromatiCraft.Auxiliary.Interfaces.OperationInterval;
 import Reika.ChromatiCraft.Auxiliary.RecipeManagers.FabricationRecipes;
 import Reika.ChromatiCraft.Auxiliary.RecipeManagers.FabricationRecipes.FabricationRecipe;
@@ -29,6 +28,7 @@ import Reika.ChromatiCraft.Base.TileEntity.TileEntityAdjacencyUpgrade;
 import Reika.ChromatiCraft.Base.TileEntity.TileEntityAdjacencyUpgrade.AdjacencyCheckHandlerImpl;
 import Reika.ChromatiCraft.Magic.ElementTagCompound;
 import Reika.ChromatiCraft.Magic.Network.CrystalNetworker;
+import Reika.ChromatiCraft.Registry.ChromaSounds;
 import Reika.ChromatiCraft.Registry.ChromaTiles;
 import Reika.ChromatiCraft.Registry.Chromabilities;
 import Reika.ChromatiCraft.Registry.CrystalElement;
@@ -97,6 +97,11 @@ public class TileEntityItemFabricator extends InventoriedCrystalReceiver impleme
 			recipe = null;
 			this.onRecipeChanged(last);
 		}
+		else if (!canMake(out)) {
+			ChromaSounds.ERROR.playSoundAtBlock(this);
+			recipe = null;
+			this.onRecipeChanged(last);
+		}
 		else if (recipe == null || !ReikaItemHelper.matchStacks(recipe.output, out) || craftingTick == 0) {
 			FabricationRecipe rec = FabricationRecipes.recipes().getItemRecipe(out);
 			FluidStack fs = ReikaFluidHelper.getFluidForItem(out);
@@ -112,6 +117,10 @@ public class TileEntityItemFabricator extends InventoriedCrystalReceiver impleme
 			}
 		}
 		entity = recipe != null ? new InertItem(worldObj, recipe.output) : null;
+	}
+
+	public static boolean canMake(ItemStack is) {
+		return true;
 	}
 
 	private static boolean areRecipesDifferent(Recipe r1, Recipe r2) {
@@ -280,7 +289,7 @@ public class TileEntityItemFabricator extends InventoriedCrystalReceiver impleme
 
 	@Override
 	public boolean isItemValidForSlot(int slot, ItemStack is) {
-		return slot == 0 && ReikaItemHelper.matchStacks(is, ChromaStacks.chromaDust);
+		return slot == 0;
 	}
 
 	@Override

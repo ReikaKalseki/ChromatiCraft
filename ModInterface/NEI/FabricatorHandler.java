@@ -31,6 +31,7 @@ import Reika.ChromatiCraft.Container.ContainerItemFabricator;
 import Reika.ChromatiCraft.Magic.ElementTagCompound;
 import Reika.ChromatiCraft.ModInterface.NEI.NEIChromaConfig.ElementTagRecipe;
 import Reika.ChromatiCraft.Registry.CrystalElement;
+import Reika.ChromatiCraft.TileEntity.Acquisition.TileEntityItemFabricator;
 import Reika.DragonAPI.Instantiable.Data.KeyedItemStack;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Rendering.ReikaColorAPI;
@@ -118,7 +119,7 @@ public class FabricatorHandler extends TemplateRecipeHandler {
 			Collection<KeyedItemStack> li = FabricationRecipes.recipes().getFabricableItems();
 			for (KeyedItemStack is : li) {
 				FabricationRecipe f = FabricationRecipes.recipes().getItemRecipe(is.getItemStack());
-				if (f.hasProgress(Minecraft.getMinecraft().thePlayer))
+				if (TileEntityItemFabricator.canMake(is.getItemStack()) && f.hasProgress(Minecraft.getMinecraft().thePlayer))
 					arecipes.add(new FabricationRecipeDisplay(f));
 			}
 		}
@@ -137,7 +138,7 @@ public class FabricatorHandler extends TemplateRecipeHandler {
 	@Override
 	public void loadCraftingRecipes(ItemStack result) {
 		FabricationRecipe tag = FabricationRecipes.recipes().getItemRecipe(result);
-		if (tag != null && tag.hasProgress(Minecraft.getMinecraft().thePlayer)) {
+		if (tag != null && TileEntityItemFabricator.canMake(result) && tag.hasProgress(Minecraft.getMinecraft().thePlayer)) {
 			arecipes.add(new FabricationRecipeDisplay(tag));
 		}
 	}

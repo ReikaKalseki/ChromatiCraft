@@ -275,6 +275,7 @@ public class CastingRecipe implements APICastingRecipe {
 
 	public void onCrafted(TileEntityCastingTable te, EntityPlayer ep, ItemStack output, int amount) {
 		if (!te.worldObj.isRemote) {
+			output.onCrafting(te.worldObj, ep, amount);
 			ChromaResearchManager.instance.givePlayerRecipe(ep, this);
 			te.giveRecipe(ep, this);
 			ep.addExperience(this.getExperience()*amount/4);

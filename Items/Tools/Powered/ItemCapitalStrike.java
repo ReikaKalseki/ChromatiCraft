@@ -21,6 +21,8 @@ import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnumEnchantmentType;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.entity.item.EntityItem;
@@ -29,6 +31,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
@@ -49,11 +52,16 @@ import Reika.ChromatiCraft.Magic.Interfaces.PoweredItem;
 import Reika.ChromatiCraft.Registry.ChromaItems;
 import Reika.ChromatiCraft.Registry.ChromaSounds;
 import Reika.ChromatiCraft.Registry.CrystalElement;
+import Reika.DragonAPI.ModList;
 import Reika.DragonAPI.Exception.RegistrationException;
 import Reika.DragonAPI.Instantiable.Data.Immutable.DecimalPosition;
 import Reika.DragonAPI.Libraries.ReikaEnchantmentHelper;
+import Reika.DragonAPI.Libraries.ReikaEntityHelper;
+import Reika.DragonAPI.Libraries.MathSci.ReikaMathLibrary;
 import Reika.DragonAPI.Libraries.MathSci.ReikaVectorHelper;
 import Reika.DragonAPI.Libraries.World.ReikaWorldHelper;
+import Reika.VoidMonster.API.MonsterAPI;
+import Reika.VoidMonster.API.VoidMonsterMob;
 
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.relauncher.Side;
@@ -64,6 +72,7 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 
 	private static final int BASE_CHARGE_TIME = 180;
 	public static final int MAX_ENERGY = 30000;
+	public static final int CORRUPTION_BASE = 120;
 
 	public static final int[] DAMAGE = new int[] {150, 250, 400, 1000, 5000, 720000};
 	public static final float[] COST_SCALES = new float[] {1, 0.9F, 0.75F, 0.5F, 0.25F, 0.1F};
@@ -100,7 +109,7 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 		}
 
 		public int[] getLevel(ItemStack is) {
-			int ench = ReikaEnchantmentHelper.getEnchantmentLevel(Enchantment.power, is);
+			int ench = ReikaEnchantmentHelper.getEnchantmentLevel(enchantment, is);
 			int energy = ToolChargingSystem.instance.getCharge(color, is);
 			return new int[] {ench, Math.min(ench, energy/this.getActualCost(is))};
 		}
@@ -149,7 +158,7 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 	}
 
 	private boolean fire(ItemStack is, EntityPlayer ep, int power) {
-		power = power+1;
+		int actualPower = (int)((power+1)*(1-getCorruptionLevel(is)));
 		boolean hitscan = HITSCAN.getLevel(is)[1] > 0;
 		Vec3 look = ep.getLookVec();
 		if (!ep.worldObj.isRemote) {
@@ -161,7 +170,7 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 					for (EntityLivingBase e : li) {
 						if (!ep.equals(e)) {
 							if (isEntityAttackable(e) && ReikaWorldHelper.lineOfSight(ep.worldObj, ep, e))
-								dealDamage(e, is, power, ep);
+								dealDamage(e, is, actualPower, ep);
 							i = 999;
 							break;
 						}
@@ -169,7 +178,7 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 				}
 			}
 			else {
-				EntityCapitalStrikePulse e = new EntityCapitalStrikePulse(is, ep, power);
+				EntityCapitalStrikePulse e = new EntityCapitalStrikePulse(is, ep, actualPower);
 				Vec3 vec = ep.getLookVec();
 				e.setSpawnPosition(ep.posX+vec.xCoord, ep.posY+vec.yCoord+1.5, ep.posZ+vec.zCoord);
 				ep.worldObj.spawnEntityInWorld(e);
@@ -201,6 +210,12 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 		return COST_SCALES[Math.min(COST_SCALES.length, effLevel)];
 	}
 
+	public static float getCorruptionLevel(ItemStack is) {
+		if (is.stackTagCompound == null)
+			return 0;
+		return Math.min(1, is.stackTagCompound.getInteger("corruption")/(float)CORRUPTION_BASE);
+	}
+
 	public static boolean isEntityAttackable(EntityLivingBase e) {
 		return e.getMaxHealth() >= 100;
 	}
@@ -220,6 +235,8 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 				target.attackEntityFrom(DamageSource.causePlayerDamage(ep), dmg);
 			}
 		}
+		if (ModList.VOIDMONSTER.isLoaded() && target instanceof VoidMonsterMob)
+			is.stackTagCompound.setInteger("corruption", CORRUPTION_BASE);
 		return lvl;
 	}
 
@@ -237,8 +254,12 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 	public void onPlayerStoppedUsing(ItemStack is, World world, EntityPlayer ep, int count) {
 		count = MathHelper.clamp_int(this.getMaxItemUseDuration(is)-count, 0, this.getChargeTime(is));
 		//ReikaChatHelper.write(power+"  ->  "+charge);
-		if (count > 10)
-			this.fire(is, ep, count);
+		if (count > 10) {
+			if (getCorruptionLevel(is) < 0.8)
+				this.fire(is, ep, count);
+			else
+				ChromaSounds.POWERDOWN.playSound(ep);
+		}
 		if (world.isRemote) {
 			lastChargeStopLevel = count;
 			useTick = 0;
@@ -265,14 +286,16 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 	@Override
 	public ItemStack onItemRightClick(ItemStack is, World world, EntityPlayer ep) {
 		if (!this.handleUseAllowance(ep)) {
-			boolean flag = true;
-			for (CrystalElement e : baseFireCost.elementSet()) {
-				if (ToolChargingSystem.instance.getCharge(e, is) < baseFireCost.getValue(e)) {
-					flag = false;
-					break;
+			boolean flag = is.stackTagCompound != null && !is.stackTagCompound.getBoolean("corrupted");
+			if (flag && !ep.capabilities.isCreativeMode) {
+				for (CrystalElement e : baseFireCost.elementSet()) {
+					if (ToolChargingSystem.instance.getCharge(e, is) < baseFireCost.getValue(e)) {
+						flag = false;
+						break;
+					}
 				}
 			}
-			if (flag || ep.capabilities.isCreativeMode)
+			if (flag)
 				ep.setItemInUse(is, this.getMaxItemUseDuration(is));
 			else
 				ChromaSounds.ERROR.playSound(ep);
@@ -294,8 +317,18 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 			this.doChargingParticles(ep, count);
 			useTick = count;
 		}
-		if (!ep.worldObj.isRemote)
-			ChromaSounds.KILLAURA_CHARGE.playSound(ep, 0.25F+2F*count/chargeTime, MathHelper.clamp_float(0.5F, 2F*count/chargeTime, 2F));
+		ChromaSounds.KILLAURA_CHARGE.playSound(ep, 0.25F+2F*count/chargeTime, MathHelper.clamp_float(0.5F, 2F*count/chargeTime, 2F));
+		if (ModList.VOIDMONSTER.isLoaded() && is.stackTagCompound != null && ep.worldObj.getTotalWorldTime()-is.stackTagCompound.getLong("voidmonsterTime") <= 1) {
+			float f = count/chargeTime;
+			int put = Math.min((int)(is.stackTagCompound.getInteger("corruption")+1*(1+4*f)), CORRUPTION_BASE);
+			if (!ep.worldObj.isRemote) {
+				is.stackTagCompound.setInteger("corruption", put);
+				if (put >= CORRUPTION_BASE)
+					is.stackTagCompound.setBoolean("corrupted", true);
+			}
+			if (put >= CORRUPTION_BASE)
+				ep.stopUsingItem();
+		}
 		/*
 		if (count >= CHARGE_TIME-1) {
 			useTick = 0;
@@ -303,6 +336,27 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 			ep.setItemInUse(null, 0);
 		}
 		 */
+	}
+
+	@Override
+	public void onUpdate(ItemStack is, World world, Entity e, int slot, boolean held) {
+		if (held && !world.isRemote && ModList.VOIDMONSTER.isLoaded() && e instanceof EntityPlayer) {
+			EntityLiving ev = MonsterAPI.getNearestMonster(world, e.posX, e.posY, e.posZ);
+			if (ev != null && (ReikaEntityHelper.isLookingAt((EntityPlayer)e, ev) || ReikaMathLibrary.py3d(ev.posX-e.posX, ev.posY-e.posY, ev.posZ-e.posZ) < 32)) {
+				if (is.stackTagCompound == null)
+					is.stackTagCompound = new NBTTagCompound();
+				is.stackTagCompound.setLong("voidmonsterTime", world.getTotalWorldTime());
+			}
+			else if (is.stackTagCompound != null) {
+				is.stackTagCompound.setLong("voidmonsterTime", -1);
+				if (world.getTotalWorldTime()%2 == 0) {
+					int put = Math.max(0, is.stackTagCompound.getInteger("corruption")-1);
+					is.stackTagCompound.setInteger("corruption", put);
+					if (put == 0)
+						is.stackTagCompound.setBoolean("corrupted", false);
+				}
+			}
+		}
 	}
 
 	@Override

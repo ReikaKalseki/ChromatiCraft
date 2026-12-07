@@ -403,12 +403,23 @@ public class ChromaAux {
 
 		if (e.getHealth() > Math.max(0, last-originalAmt)) {
 			e.hurtResistantTime = 0;
+			e.clearActivePotions();
 			if (originalAmt >= last) { //kill
 				e.setHealth(0.1F);
+				if (ModList.TWILIGHT.isLoaded() && e.getClass().getName().equalsIgnoreCase("twilightforest.entity.boss.EntityTFLich"))
+					e.getDataWatcher().updateObject(17, Byte.valueOf((byte)0));
+				if (ModList.BOTANIA.isLoaded() && e.getClass().getName().startsWith("vazkii.botania"))
+					e.getDataWatcher().updateObject(20, 0);
 				e.attackEntityFrom(src, Float.MAX_VALUE);
+				if (e.getHealth() > 0) {
+					e.clearActivePotions();
+					e.setHealth(0);
+					e.onDeath(src);
+				}
 			}
-			else
+			else {
 				e.setHealth(last-originalAmt);
+			}
 		}
 	}
 

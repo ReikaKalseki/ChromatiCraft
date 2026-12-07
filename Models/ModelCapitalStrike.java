@@ -27,10 +27,11 @@ public class ModelCapitalStrike extends ObjModelBase {
 		rotor[1] = this.getObject("RotorRight");
 	}
 
-	public void drawStator(float charge, float fold, float lightingFactor) {
+	public void drawStator(float charge, float fold, float lightingFactor, float corruption) {
 		ChromaShaders.CAPITALSTRIKE.setIntensity(1);
 		ChromaShaders.CAPITALSTRIKE.getShader().setField("charge", charge);
 		ChromaShaders.CAPITALSTRIKE.getShader().setField("lightingFactor", lightingFactor);
+		ChromaShaders.CAPITALSTRIKE.getShader().setField("corruption", corruption);
 		ChromaShaders.CAPITALSTRIKE.getShader().setField("phase", 0);
 		ChromaShaders.CAPITALSTRIKE.getShader().setTextureUnit("bgl_LightMapTexture", OpenGlHelper.lightmapTexUnit);
 		ShaderRegistry.runShader(ChromaShaders.CAPITALSTRIKE.getShader());

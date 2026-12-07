@@ -81,9 +81,10 @@ public class CapitalStrikeRenderer implements IItemRenderer {
 		int chargeTime = item.getChargeTime(is);
 		float tf = Math.min(1, t/chargeTime);
 		float fold = Math.min(1, tf*2);
+		float cor = item.getCorruptionLevel(is);
 		if (ep != null && tf <= 0) {
 			int dt = item.getTicksSinceLastUsed();
-			if (dt > 0) {
+			if (dt > 0 && cor < 0.5) {
 				float maxFrac = item.getChargeLevelAtLastStop()/(float)chargeTime;
 				if (dt > 0 && dt < 25 && maxFrac >= 0.5)
 					recoil = maxFrac*(dt <= 4 ? (dt-1)/4F : (float)ReikaMathLibrary.linterpolate(dt, 4, 25, 1, 0, true));
@@ -94,7 +95,7 @@ public class CapitalStrikeRenderer implements IItemRenderer {
 			}
 		}
 		ReikaTextureHelper.bindTexture(ChromatiCraft.class, "Textures/Items/CapitalStrike.png");
-		model.drawStator(fakeOn ? 1 : tf, fakeOn ? 1 : fold, lighting);
+		model.drawStator(fakeOn ? 1 : tf, fakeOn ? 1 : fold, lighting, cor);
 
 		double ang = getBarrelRotation(t, item.getChargeLevelAtLastStop(), item.getTicksSinceLastUsed());
 
