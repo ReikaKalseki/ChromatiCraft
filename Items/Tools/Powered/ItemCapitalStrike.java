@@ -86,7 +86,7 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 
 	private static final EnchantmentEffect DAMAGEBOOST = new EnchantmentEffect(CrystalElement.PURPLE, Enchantment.power, 6000, "Substantially increases damage");
 	private static final EnchantmentEffect EFFICIENCY = new EnchantmentEffect(CrystalElement.BLACK, Enchantment.unbreaking, 1000, "Reduces energy consumption");
-	private static final EnchantmentEffect HITSCAN = new EnchantmentEffect(CrystalElement.LIGHTGRAY, Enchantment.infinity, 15000, "Makes effect instantaneous and infinite");
+	private static final EnchantmentEffect HITSCAN = new EnchantmentEffect(CrystalElement.LIGHTGRAY, Enchantment.infinity, 15000, "Makes effect instantaneous and infinite range");
 	private static final EnchantmentEffect SPEED = new EnchantmentEffect(CrystalElement.LIGHTBLUE, Enchantment.efficiency, 3000, "Increases charging speed");
 
 	public static class EnchantmentEffect {
@@ -154,7 +154,66 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 	private static int lastChargeStopLevel;
 
 	public ItemCapitalStrike(int index) {
-		super(index, UseResult.PUNISH);
+		super(index, UseResult.PUNISHSEVERE);
+	}
+
+	public static int getChargeTime(ItemStack is) {
+		return (int)(BASE_CHARGE_TIME*(1F-0.1F*TIME_SCALES[Math.min(TIME_SCALES.length-1, SPEED.getLevel(is)[1])]));
+	}
+
+	public static ElementTagCompound getFireCost(boolean includeEnchants) {
+		ElementTagCompound ret = baseFireCost.copy();
+		if (includeEnchants) {
+			for (EnchantmentEffect e : effects.values()) {
+				ret.setTag(e.color, e.costPerLevel*e.enchantment.getMaxLevel());
+			}
+		}
+		return ret;
+	}
+
+	public static float getCostScalar(ItemStack is) {
+		int effLevel = EFFICIENCY.getLevel(is)[1];
+		return COST_SCALES[Math.min(COST_SCALES.length-1, effLevel)];
+	}
+
+	public static float getCorruptionLevel(ItemStack is) {
+		if (is.stackTagCompound == null)
+			return 0;
+		return Math.min(1, is.stackTagCompound.getInteger("corruption")/(float)CORRUPTION_BASE);
+	}
+
+	public static boolean isEntityAttackable(EntityLivingBase e) {
+		return e.getMaxHealth() >= 100;
+	}
+
+	public static int dealDamage(EntityLivingBase target, ItemStack is, int charge, EntityPlayer ep) {
+		int lvl = DAMAGEBOOST.getLevel(is)[1];
+		float dmg = (float)(DAMAGE[Math.min(DAMAGE.length-1, lvl)]*Math.pow(charge/(float)getChargeTime(is), 3));
+		if (lvl >= 5 || dmg >= target.getHealth()) {
+			ChromaAux.doPylonAttack(null, target, dmg, ep);
+		}
+		else {
+			if (target instanceof EntityDragon) {
+				EntityDragon ed = (EntityDragon)target;
+				ed.attackEntityFromPart(ed.dragonPartHead, DamageSource.causePlayerDamage(ep), dmg);
+			}
+			else {
+				target.attackEntityFrom(DamageSource.causePlayerDamage(ep), dmg);
+			}
+		}
+		if (ModList.VOIDMONSTER.isLoaded() && target instanceof VoidMonsterMob)
+			is.stackTagCompound.setInteger("corruption", CORRUPTION_BASE);
+		return lvl;
+	}
+
+	@SideOnly(Side.CLIENT)
+	private static void doFireParticles(EntityPlayer ep, int power, boolean hitscan) {
+		if (hitscan) {
+			for (float i = 1; i <= 256; i += 0.5) {
+				DecimalPosition looks = ReikaVectorHelper.getPlayerLookCoords(ep, i);
+				EntityCapitalStrikePulse.createParticle(ep.worldObj, looks.xCoord, looks.yCoord, looks.zCoord);
+			}
+		}
 	}
 
 	private boolean fire(ItemStack is, EntityPlayer ep, int power) {
@@ -199,55 +258,6 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 			}
 		}
 		return false;
-	}
-
-	public static int getChargeTime(ItemStack is) {
-		return (int)(BASE_CHARGE_TIME*(1F-0.1F*TIME_SCALES[Math.min(TIME_SCALES.length, SPEED.getLevel(is)[1])]));
-	}
-
-	public static float getCostScalar(ItemStack is) {
-		int effLevel = EFFICIENCY.getLevel(is)[1];
-		return COST_SCALES[Math.min(COST_SCALES.length, effLevel)];
-	}
-
-	public static float getCorruptionLevel(ItemStack is) {
-		if (is.stackTagCompound == null)
-			return 0;
-		return Math.min(1, is.stackTagCompound.getInteger("corruption")/(float)CORRUPTION_BASE);
-	}
-
-	public static boolean isEntityAttackable(EntityLivingBase e) {
-		return e.getMaxHealth() >= 100;
-	}
-
-	public static int dealDamage(EntityLivingBase target, ItemStack is, int charge, EntityPlayer ep) {
-		int lvl = DAMAGEBOOST.getLevel(is)[1];
-		float dmg = (float)(DAMAGE[Math.min(DAMAGE.length, lvl)]*Math.pow(charge/(float)getChargeTime(is), 3));
-		if (lvl >= 5 || dmg >= target.getHealth()) {
-			ChromaAux.doPylonAttack(null, target, dmg, ep);
-		}
-		else {
-			if (target instanceof EntityDragon) {
-				EntityDragon ed = (EntityDragon)target;
-				ed.attackEntityFromPart(ed.dragonPartHead, DamageSource.causePlayerDamage(ep), dmg);
-			}
-			else {
-				target.attackEntityFrom(DamageSource.causePlayerDamage(ep), dmg);
-			}
-		}
-		if (ModList.VOIDMONSTER.isLoaded() && target instanceof VoidMonsterMob)
-			is.stackTagCompound.setInteger("corruption", CORRUPTION_BASE);
-		return lvl;
-	}
-
-	@SideOnly(Side.CLIENT)
-	private static void doFireParticles(EntityPlayer ep, int power, boolean hitscan) {
-		if (hitscan) {
-			for (float i = 1; i <= 256; i += 0.5) {
-				DecimalPosition looks = ReikaVectorHelper.getPlayerLookCoords(ep, i);
-				EntityCapitalStrikePulse.createParticle(ep.worldObj, looks.xCoord, looks.yCoord, looks.zCoord);
-			}
-		}
 	}
 
 	@Override
@@ -319,7 +329,7 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 		}
 		ChromaSounds.KILLAURA_CHARGE.playSound(ep, 0.25F+2F*count/chargeTime, MathHelper.clamp_float(0.5F, 2F*count/chargeTime, 2F));
 		if (ModList.VOIDMONSTER.isLoaded() && is.stackTagCompound != null && ep.worldObj.getTotalWorldTime()-is.stackTagCompound.getLong("voidmonsterTime") <= 1) {
-			float f = count/chargeTime;
+			float f = count/(float)chargeTime;
 			int put = Math.min((int)(is.stackTagCompound.getInteger("corruption")+1*(1+4*f)), CORRUPTION_BASE);
 			if (!ep.worldObj.isRemote) {
 				is.stackTagCompound.setInteger("corruption", put);
@@ -478,7 +488,7 @@ public class ItemCapitalStrike extends ItemProgressGatedTool implements PoweredI
 
 	@Override
 	public int getMaxSubpage() {
-		return 0;
+		return 1;
 	}
 
 	@Override

@@ -51,10 +51,10 @@ public class ArtefactRenderer extends ISBRH {
 	}
 
 	private void renderPedestal(IBlockAccess world, int x, int y, int z, RenderBlocks rb) {
-		ReikaRenderHelper.renderBlockSubCube(x, y, z, 1, 1, 1, 14, 2, 14, Tessellator.instance, rb, Blocks.stonebrick, 0);
-		ReikaRenderHelper.renderBlockSubCube(x, y, z, 2, 12, 2, 12, 2, 12, Tessellator.instance, rb, Blocks.stonebrick, 0);
-		ReikaRenderHelper.renderBlockSubCube(x, y, z, 4, 2, 4, 8, 11, 8, Tessellator.instance, rb, Blocks.stonebrick, 0);
-		ReikaRenderHelper.renderBlockSubCube(x, y, z, 3, 2, 3, 10, 5, 10, Tessellator.instance, rb, Blocks.stonebrick, 0);
+		ReikaRenderHelper.renderBlockSubCube(x, y, z, 1, 1, 1, 14, 2, 14, rb, Blocks.stonebrick, 0);
+		ReikaRenderHelper.renderBlockSubCube(x, y, z, 2, 12, 2, 12, 2, 12, rb, Blocks.stonebrick, 0);
+		ReikaRenderHelper.renderBlockSubCube(x, y, z, 4, 2, 4, 8, 11, 8, rb, Blocks.stonebrick, 0);
+		ReikaRenderHelper.renderBlockSubCube(x, y, z, 3, 2, 3, 10, 5, 10, rb, Blocks.stonebrick, 0);
 	}
 
 	private void renderArtefactSimple(IBlockAccess world, int x, int y, int z, Block b) {
@@ -182,7 +182,7 @@ public class ArtefactRenderer extends ISBRH {
 			dx += i*0.001;
 			dy += i*0.001;
 			dz += i*0.001;
-			ReikaRenderHelper.renderBlockSubCube(x, y, z, dx, dy, dz, s, Tessellator.instance, rb, Blocks.dirt, 0);
+			ReikaRenderHelper.renderBlockSubCube(x, y, z, dx, dy, dz, s, rb, Blocks.dirt, 0);
 		}
 	}
 

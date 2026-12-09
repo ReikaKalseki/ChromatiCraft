@@ -318,7 +318,7 @@ public enum ChromaResearch implements ProgressElement, ProgressAccess {
 	CRYSTALCELL(		ChromaItems.CRYSTALCELL,	ResearchLevel.MULTICRAFT,		ProgressStage.CHARGE),
 	PURIFY(				ChromaItems.PURIFY,			ResearchLevel.ENDGAME,			ProgressStage.RAINBOWLEAF, ProgressStage.ALLOY),
 	EFFICIENCY(			ChromaItems.EFFICIENCY,			ResearchLevel.CTM),
-	KILLAURA(			ChromaItems.KILLAURAGUN,	ResearchLevel.ENDGAME,			ProgressStage.KILLMOB),
+	KILLAURA(			ChromaItems.KILLAURAGUN,	ResearchLevel.ENERGY,			ProgressStage.KILLMOB),
 	FLOATBOOTS(			ChromaItems.FLOATBOOTS,		ResearchLevel.ENDGAME,			ProgressStage.DIMENSION),
 	TELECAPSULE(		ChromaItems.WARPCAPSULE,	ResearchLevel.RUNECRAFT,		ProgressStage.DEEPCAVE),
 	BEEFRAME(			ChromaItems.BEEFRAME,		ResearchLevel.RUNECRAFT,		ProgressStage.HIVE),
@@ -339,7 +339,7 @@ public enum ChromaResearch implements ProgressElement, ProgressAccess {
 	RECIPECACHE(		ChromaItems.RECIPECACHE,	ResearchLevel.MULTICRAFT,		ProgressStage.MULTIBLOCK),
 	ETHERPENDANT(		ChromaItems.ETHERPENDANT,	ResearchLevel.MULTICRAFT,		ProgressStage.LUMA, ProgressStage.END),
 	STRUCTMAP(			ChromaItems.STRUCTMAP,		ResearchLevel.RAWEXPLORE,		ProgressStage.ANYSTRUCT, ProgressStage.TOWER, ProgressStage.ARTEFACT),
-	CAPITALSTRIKE(		ChromaItems.CAPITALSTRIKE,	ResearchLevel.MULTICRAFT,		ProgressStage.KILLDRAGON, ProgressStage.KILLWITHER),
+	CAPITALSTRIKE(		ChromaItems.CAPITALSTRIKE,	ResearchLevel.PYLONCRAFT,		ProgressStage.KILLDRAGON, ProgressStage.KILLWITHER),
 
 	RESOURCEDESC("Resources", ""),
 	BERRIES("Berries",				ChromaItems.BERRY.getStackOf(CrystalElement.ORANGE),	ResearchLevel.RAWEXPLORE,	ProgressStage.DYETREE),

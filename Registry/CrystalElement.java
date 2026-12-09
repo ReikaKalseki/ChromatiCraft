@@ -243,7 +243,7 @@ public enum CrystalElement implements IconEnum, OverlayColor, ProgressAccess, Cr
 	}
 
 	public String getChatColorString(boolean allowFullColor) {
-		return allowFullColor ? ((char)BasicFontRenderer.RGB_FORMAT_MARKER)+String.format("%06x", rgb & 0xFFFFFF) : chat.toString();
+		return allowFullColor ? ((char)BasicFontRenderer.RGB_FORMAT_MARKER)+String.format("%06x", (this == BLACK ? 0x252525 : (this == GRAY ? 0x707070 : (this == LIGHTGRAY ? 0xc0c0c0 : rgb))) & 0xFFFFFF) : chat.toString();
 	}
 
 	public static CrystalElement getByName(String s) {

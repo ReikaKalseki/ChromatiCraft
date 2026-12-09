@@ -65,7 +65,7 @@ public class ItemKillAuraGun extends ItemProgressGatedTool {
 				}
 			}
 		}
-		ChromaSounds.KILLAURA.playSound(ep, 1, 1);
+		ChromaSounds.MONUMENTRAY.playSound(ep, 1, 1);
 		if (ep.worldObj.isRemote) {
 			doFireParticles(ep);
 		}

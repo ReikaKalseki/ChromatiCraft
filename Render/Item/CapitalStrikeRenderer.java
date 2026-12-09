@@ -42,7 +42,7 @@ public class CapitalStrikeRenderer implements IItemRenderer {
 		if (type == IItemRenderer.ItemRenderType.EQUIPPED || type == IItemRenderer.ItemRenderType.EQUIPPED_FIRST_PERSON)
 			holder = (EntityLivingBase)data[1];
 		GL11.glPushMatrix();
-		boolean fakeOn = type == IItemRenderer.ItemRenderType.ENTITY || type == IItemRenderer.ItemRenderType.INVENTORY;
+		boolean fakeOn = type == IItemRenderer.ItemRenderType.ENTITY;// || type == IItemRenderer.ItemRenderType.INVENTORY;
 		float t = 0;
 		EntityPlayer ep = null;
 		float ptick = ReikaRenderHelper.getPartialTickTime();
@@ -80,7 +80,7 @@ public class CapitalStrikeRenderer implements IItemRenderer {
 		float recoil = 0;
 		int chargeTime = item.getChargeTime(is);
 		float tf = Math.min(1, t/chargeTime);
-		float fold = Math.min(1, tf*2);
+		float fold = type == IItemRenderer.ItemRenderType.INVENTORY ? 1 : Math.min(1, tf*2);
 		float cor = item.getCorruptionLevel(is);
 		if (ep != null && tf <= 0) {
 			int dt = item.getTicksSinceLastUsed();

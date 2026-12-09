@@ -221,9 +221,16 @@
 			Scans only progress while the map is being viewed, and destroying the map will prevent further scans until the world is refreshed
 		</notes>
 	</structmap>
-	<name>
-		
-	</name>
+	<capitalstrike>
+		<desc>
+			An aggressive tower-patrolling dragon. Robed apparitions with unpronouncable names. Skeletal kings ringed with orbiting shields. A glitchy copy of yourself. An even glitcher black distortion. This world and those connected to it seem to be downright infested with monstrous creatures existing between you and your goals. Worse, these entities are incredibly powerful, and your most powerful weapons rarely do as much to them as expected. Clearly you need something new, not just in terms of damage output, but specifically tuned to counteract whatever it is that makes those things so difficult to deal with in the first place.
+		</desc>
+		<notes>
+			Can be enchanted to increase capabilities, at the cost of adding new energy costs
+			
+			%s
+		</notes>
+	</capitalstrike>
 	<name>
 		
 	</name>

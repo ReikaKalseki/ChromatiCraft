@@ -40,6 +40,7 @@ import Reika.ChromatiCraft.Base.TileEntity.TileEntityChromaticBase;
 import Reika.ChromatiCraft.Base.TileEntity.TileEntityMagicPlant;
 import Reika.ChromatiCraft.Magic.ElementTagCompound;
 import Reika.ChromatiCraft.Registry.ChromaBlocks;
+import Reika.ChromatiCraft.Registry.ChromaOptions;
 import Reika.ChromatiCraft.Registry.ChromaTiles;
 import Reika.ChromatiCraft.Registry.CrystalElement;
 import Reika.ChromatiCraft.TileEntity.TileEntityCrystalConsole;
@@ -55,6 +56,7 @@ import Reika.DragonAPI.Interfaces.TileEntity.SidePlacedTile;
 import Reika.DragonAPI.Libraries.ReikaEntityHelper;
 import Reika.DragonAPI.Libraries.ReikaPlayerAPI;
 import Reika.DragonAPI.Libraries.IO.ReikaSoundHelper;
+import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
 import Reika.DragonAPI.Libraries.MathSci.ReikaEngLibrary;
 import Reika.DragonAPI.Libraries.MathSci.ReikaMathLibrary;
 import Reika.DragonAPI.Libraries.World.ReikaWorldHelper;
@@ -331,7 +333,6 @@ public class ItemChromaPlacer extends Item implements ISize {
 		if (is.stackTagCompound != null && is.stackTagCompound.hasKey("energy") && r.isLumenTile()) {
 			ElementTagCompound tag = ElementTagCompound.createFromNBT(is.stackTagCompound.getCompoundTag("energy"));
 			StringBuilder sb = new StringBuilder();
-			sb.append("{");
 			for (int i = 0; i < 16; i++) {
 				CrystalElement e = CrystalElement.elements[i];
 				int amt = tag.getValue(e);
@@ -339,11 +340,10 @@ public class ItemChromaPlacer extends Item implements ISize {
 				String s = e.getChatColorString(true)+val+EnumChatFormatting.RESET.toString();
 				sb.append(s);
 				if (i < 15) {
-					sb.append("/");
+					sb.append(i%4 == 3 && ChromaOptions.SPLITTOOLTIP.getState() ? "\n" : "/");
 				}
 			}
-			sb.append("}");
-			li.add(sb.toString());
+			li.addAll(ReikaJavaLibrary.makeListFrom(sb.toString().split("\\n")));
 		}
 	}
 

@@ -24,15 +24,11 @@ void main() {
 
 	if (phase == 0) {
 		vec3 hsb = rgb2hsb(color.rgb);
-		//float dHue = hsb.x-0.133;
-		//float hueFac = 1.0-dHue*5.0;
 		float hueFac = hsb.y;
 		lightIntensity = max(0.0, 1.0-(hueFac*2.0*charge));
 	}
 	if (phase == 1) {
 		vec3 hsb = rgb2hsb(color.rgb);
-		//float dHue = hsb.x;
-		//float hueFac = 1.0-dHue*5.0;
 		float hueFac = hsb.y;
 		lightIntensity = max(0.0, 1.0-(hueFac*charge));
 		color.r = min(1.0, color.r*(1.0+0.5*charge*hueFac));
