@@ -23,7 +23,6 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
-import net.minecraftforge.common.MinecraftForge;
 
 import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.ChromatiCraft.API.CastingAPI.RuneTempleRecipe;
@@ -37,24 +36,18 @@ import Reika.ChromatiCraft.Magic.Progression.ChromaResearchManager;
 import Reika.ChromatiCraft.Registry.ChromaGuis;
 import Reika.ChromatiCraft.Registry.ChromaIcons;
 import Reika.ChromatiCraft.Registry.ChromaResearch;
-import Reika.ChromatiCraft.Registry.ChromaSounds;
 import Reika.ChromatiCraft.Registry.ChromaTiles;
 import Reika.ChromatiCraft.Registry.CrystalElement;
-import Reika.DragonAPI.ModList;
 import Reika.DragonAPI.IO.DelegateFontRenderer;
 import Reika.DragonAPI.Instantiable.AlphabeticItemComparator;
 import Reika.DragonAPI.Instantiable.Data.Maps.ItemHashMap;
-import Reika.DragonAPI.Instantiable.Event.NEIRecipeCheckEvent;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton.CustomSoundImagedGuiButton;
-import Reika.DragonAPI.Libraries.IO.ReikaSoundHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaGLHelper.BlendMode;
 import Reika.DragonAPI.Libraries.Registry.ReikaItemHelper;
 import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
 import Reika.DragonAPI.Libraries.Rendering.ReikaRenderHelper;
-
-import codechicken.nei.NEIClientConfig;
 
 public class GuiCastingRecipe extends GuiBookSection {
 
@@ -117,26 +110,6 @@ public class GuiCastingRecipe extends GuiBookSection {
 		if (NEItrigger && !centeredMouse) {
 			Mouse.setCursorPosition(Display.getWidth() / 2, Display.getHeight() / 2);
 			centeredMouse = true;
-		}
-	}
-
-	@Override
-	public final void keyTyped(char c, int key) {
-		super.keyTyped(c, key);
-
-		if (ModList.NEI.isLoaded() && key == NEIClientConfig.getKeyBinding("gui.recipe") && !NEIClientConfig.isHidden()) {
-			int x = ReikaGuiAPI.instance.getMouseRealX();
-			int y = ReikaGuiAPI.instance.getMouseRealY();
-			int j = (width - xSize) / 2;
-			int k = (height - ySize) / 2;
-			if (x >= j && y >= k && x < j+xSize && y < k+ySize) {
-				ItemStack is = ReikaGuiAPI.instance.getItemRenderAt(x, y);
-				if (is != null) {
-					ReikaSoundHelper.playClientSound(ChromaSounds.GUICLICK, player, 0.33F, 1);
-					if (!MinecraftForge.EVENT_BUS.post(new NEIRecipeCheckEvent(null, is)))
-						codechicken.nei.recipe.GuiCraftingRecipe.openRecipeGui("item", is);
-				}
-			}
 		}
 	}
 

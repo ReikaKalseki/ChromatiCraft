@@ -418,12 +418,16 @@ public class ProgressionManager implements ProgressRegistry {
 		return c != null ? Collections.unmodifiableCollection(c) : new ArrayList();
 	}
 
-	public boolean isProgressionEqual(EntityPlayer ep1, EntityPlayer ep2, ProgressStage... ignore) {
-		Collection<ProgressStage> c1 = new ArrayList(this.getStagesFor(ep1));
-		Collection<ProgressStage> c2 = new ArrayList(this.getStagesFor(ep2));
+	public boolean isProgressionEqual(EntityPlayer ep1, EntityPlayer ep2, boolean orderSensitive, ProgressStage... ignore) {
+		ArrayList<ProgressStage> c1 = new ArrayList(this.getStagesFor(ep1));
+		ArrayList<ProgressStage> c2 = new ArrayList(this.getStagesFor(ep2));
 		for (ProgressStage p : ignore) {
 			c1.remove(p);
 			c2.remove(p);
+		}
+		if (!orderSensitive) {
+			Collections.sort(c1);
+			Collections.sort(c2);
 		}
 		return c1.equals(c2);
 	}

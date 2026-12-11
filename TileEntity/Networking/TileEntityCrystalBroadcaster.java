@@ -188,13 +188,14 @@ public class TileEntityCrystalBroadcaster extends TileEntityCrystalRepeater impl
 	}
 
 	private void checkInterfere() {
-		TileEntityCrystalBroadcaster te = CrystalNetworker.instance.getNearestTileOfType(this, this.getClass(), INTERFERENCE_RANGE);
-		if (te != null) {
-			interference = new WorldLocation(te);
-			te.interference = new WorldLocation(this);
-		}
-		else {
-			interference = null;
+		Collection<TileEntityCrystalBroadcaster> c = CrystalNetworker.instance.getNearTilesOfType(this, TileEntityCrystalBroadcaster.class, INTERFERENCE_RANGE);
+		c.remove(this);
+		interference = null;
+		for (TileEntityCrystalBroadcaster other : c) {
+			if (interference == null)
+				interference = new WorldLocation(other);
+			if (other.interference == null)
+				other.interference = new WorldLocation(this);
 		}
 	}
 

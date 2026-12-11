@@ -61,8 +61,8 @@ public class WaterPuzzleGenerator extends DimensionStructureGenerator {
 				endz = ReikaRandomHelper.getRandomPlusMinus(0, r);
 			}
 			//ReikaJavaLibrary.pConsole("Pathing "+i+" from "+startx+","+startz+" to "+endx+","+endz+", R="+r);
-			WaterPath path = new WaterPath(startx, startz, endx, endz, r);
-			path.genPath(rand);
+			WaterPath path = new WaterPath(startx, startz, endx, endz, r, true);
+			path.genPath(rand, 1);
 			WaterFloor w = new WaterFloor(this, i, r, path, rand);
 			levels.add(w);
 			startx = endx;

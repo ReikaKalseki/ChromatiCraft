@@ -358,6 +358,11 @@ public class ChromatiPackets implements PacketHandler {
 					ench.clearEnchantments();
 					break;
 				}
+				case ENCHANTERPUZZLESYNC: {
+					TileEntityAutoEnchanter ench = (TileEntityAutoEnchanter)tile;
+					ench.updatePuzzle(NBT);
+					break;
+				}
 				case SPAWNERPROGRAM: {
 					TileEntitySpawnerReprogrammer prog = (TileEntitySpawnerReprogrammer)tile;
 					prog.setMobType(stringdata);
@@ -396,7 +401,7 @@ public class ChromatiPackets implements PacketHandler {
 				}
 				case PYLONATTACK:
 					if (tile instanceof TileEntityCrystalPylon)
-						((TileEntityCrystalPylon)tile).particleAttack(data[0], data[1], data[2], data[3], data[4], data[5]);
+						((TileEntityCrystalPylon)tile).receiveClientAttack(data);
 					break;
 				case PYLONATTACKRECEIVE:
 					ChromaOverlays.instance.triggerPylonEffect(CrystalElement.elements[data[0]]);
@@ -1078,7 +1083,7 @@ public class ChromatiPackets implements PacketHandler {
 					ChromaClientEventController.doDimensionSpellFailParticles(world, dx, dy, dz);
 					break;
 				case UAFX:
-					ItemUnknownArtefact.doUA_FX(world, dx, dy, dz, true);
+					ItemUnknownArtefact.doUA_FX(world, dx, dy, dz, data[0] > 0, data[1] > 0);
 					break;
 				case STRUCTPASSNOTE:
 					ProgressionManager.instance.addStructurePasswordNote(ep, data[0]);

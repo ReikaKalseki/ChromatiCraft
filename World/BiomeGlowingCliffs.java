@@ -138,7 +138,7 @@ public class BiomeGlowingCliffs extends BiomeGenBase implements WinterBiomeStren
 	 */
 	@SideOnly(Side.CLIENT)
 	public static void updateRenderFactor(AbstractClientPlayer ep) {
-		if (ep == null || ep.worldObj == null) {
+		if (ep == null || ep.worldObj == null || ep.worldObj.provider == null) {
 			renderFactor = Math.max(0, renderFactor-0.1F);
 		}
 		else if (BiomeGlowingCliffs.isGlowingCliffs(ep.worldObj.getBiomeGenForCoords(MathHelper.floor_double(ep.posX), MathHelper.floor_double(ep.posZ)))) {
@@ -285,6 +285,8 @@ public class BiomeGlowingCliffs extends BiomeGenBase implements WinterBiomeStren
 	}
 
 	public static boolean isGlowingCliffs(BiomeGenBase b) {
+		if (b == null)
+			return false;
 		return b instanceof BiomeGlowingCliffs || (ModList.MYSTCRAFT.isLoaded() && ReikaMystcraftHelper.getMystParentBiome(b) instanceof BiomeGlowingCliffs);
 	}
 

@@ -238,7 +238,7 @@ public abstract class CrystalBlock extends CrystalTypeBlock implements CrystalRe
 				else
 					player = true;
 			}
-			if (ReikaMathLibrary.py3d(e.posX-x-0.5, e.posY+e.getEyeHeight()/2F-y-0.5, e.posZ-z-0.5) <= r) {
+			if (r < 0 || ReikaMathLibrary.py3d(e.posX-x-0.5, e.posY+e.getEyeHeight()/2F-y-0.5, e.posZ-z-0.5) <= r) {
 				int dura2 = dura;
 				int level2 = level;
 				float slug = this.getSlugPower(e);

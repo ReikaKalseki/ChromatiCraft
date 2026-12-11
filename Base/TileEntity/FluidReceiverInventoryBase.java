@@ -1,8 +1,8 @@
 /*******************************************************************************
  * @author Reika Kalseki
- * 
+ *
  * Copyright 2017
- * 
+ *
  * All rights reserved.
  * Distribution of the software in any form is only allowed with
  * explicit, prior permission from the owner.
@@ -11,7 +11,6 @@ package Reika.ChromatiCraft.Base.TileEntity;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
-import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -34,7 +33,7 @@ public abstract class FluidReceiverInventoryBase extends FluidReceiverChromaticB
 	public final boolean canInsertItem(int i, ItemStack is, int side) {
 		if (this instanceof InertIInv)
 			return false;
-		return ((IInventory)this).isItemValidForSlot(i, is);
+		return this.isItemValidForSlot(i, is);
 	}
 
 	public final ItemStack getStackInSlot(int par1) {
@@ -43,7 +42,10 @@ public abstract class FluidReceiverInventoryBase extends FluidReceiverChromaticB
 
 	public final void setInventorySlotContents(int par1, ItemStack is) {
 		inv[par1] = is;
+		this.onSetSlot(par1, is);
 	}
+
+	protected void onSetSlot(int slot, ItemStack is) {}
 
 	public void openInventory() {}
 

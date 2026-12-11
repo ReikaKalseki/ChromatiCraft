@@ -15,7 +15,6 @@ import java.util.List;
 
 import org.lwjgl.opengl.GL11;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -26,7 +25,6 @@ import net.minecraftforge.fluids.FluidStack;
 
 import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.ChromatiCraft.Auxiliary.Render.ChromaFontRenderer;
-import Reika.ChromatiCraft.Container.ContainerEnchantDecomposer;
 import Reika.ChromatiCraft.GUI.Tile.Inventory.GuiEnchantDecomposer;
 import Reika.ChromatiCraft.Magic.ElementTagCompound;
 import Reika.ChromatiCraft.Registry.CrystalElement;
@@ -102,8 +100,7 @@ public class EnchantDecompHandler extends TemplateRecipeHandler {
 
 	@Override
 	public void loadTransferRects() {
-		if (!(Minecraft.getMinecraft().thePlayer.openContainer instanceof ContainerEnchantDecomposer))
-			transferRects.add(new RecipeTransferRect(new Rectangle(100, 13, 24, 29), "ccenchantdecomp"));
+		transferRects.add(new RecipeTransferRect(new Rectangle(100, 13, 24, 29), "ccenchantdecomp"));
 	}
 
 	@Override

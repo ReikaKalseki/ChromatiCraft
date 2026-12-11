@@ -9,6 +9,7 @@
  ******************************************************************************/
 package Reika.ChromatiCraft.Base;
 
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
@@ -22,6 +23,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.IItemRenderer.ItemRenderType;
 import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.common.MinecraftForge;
 
 import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.ChromatiCraft.Auxiliary.ChromaDescriptions;
@@ -33,15 +35,21 @@ import Reika.ChromatiCraft.Registry.ChromaBlocks;
 import Reika.ChromatiCraft.Registry.ChromaGuis;
 import Reika.ChromatiCraft.Registry.ChromaOptions;
 import Reika.ChromatiCraft.Registry.ChromaResearch;
+import Reika.ChromatiCraft.Registry.ChromaSounds;
 import Reika.ChromatiCraft.Render.ISBRH.CrystalRenderer;
 import Reika.DragonAPI.DragonAPICore;
+import Reika.DragonAPI.ModList;
 import Reika.DragonAPI.IO.DelegateFontRenderer;
+import Reika.DragonAPI.Instantiable.Event.NEIRecipeCheckEvent;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton.CustomSoundImagedGuiButton;
+import Reika.DragonAPI.Libraries.IO.ReikaSoundHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaGLHelper.BlendMode;
 import Reika.DragonAPI.Libraries.Java.ReikaObfuscationHelper;
 import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
+
+import codechicken.nei.NEIClientConfig;
 
 public abstract class GuiBookSection extends ChromaBookGui {
 
@@ -116,6 +124,36 @@ public abstract class GuiBookSection extends ChromaBookGui {
 	protected final void saveAndExit() {
 		GuiNavigation.saveLocation(/*guiType, page, subpage*/this);
 		player.closeScreen();
+	}
+
+	@Override
+	protected final void keyTyped(char c, int key) {
+		if (this.handleNEIRecipeLookup(c, key))
+			return;
+		if (key == Keyboard.KEY_ESCAPE && ChromaOptions.BOOKSAVE.getState())
+			this.saveAndExit();
+		else
+			super.keyTyped(c, key);
+	}
+
+	protected final boolean handleNEIRecipeLookup(char c, int key) {
+		if (ModList.NEI.isLoaded() && key == NEIClientConfig.getKeyBinding("gui.recipe") && !NEIClientConfig.isHidden()) {
+			int x = ReikaGuiAPI.instance.getMouseRealX();
+			int y = ReikaGuiAPI.instance.getMouseRealY();
+			int j = (width - xSize) / 2;
+			int k = (height - ySize) / 2;
+			if (x >= j && y >= k && x < j+xSize && y < k+ySize) {
+				ItemStack is = ReikaGuiAPI.instance.getItemRenderAt(x, y);
+				if (is != null) {
+					ReikaSoundHelper.playClientSound(ChromaSounds.GUICLICK, player, 0.33F, 1);
+					if (!MinecraftForge.EVENT_BUS.post(new NEIRecipeCheckEvent(null, is))) {
+						codechicken.nei.recipe.GuiCraftingRecipe.openRecipeGui("item", is);
+						return true;
+					}
+				}
+			}
+		}
+		return false;
 	}
 
 	protected abstract int getMaxSubpage();

@@ -32,11 +32,13 @@ import Reika.ChromatiCraft.Container.ContainerAutoEnchanter;
 import Reika.ChromatiCraft.Registry.ChromaPackets;
 import Reika.ChromatiCraft.TileEntity.Processing.TileEntityAutoEnchanter;
 import Reika.ChromatiCraft.TileEntity.Processing.TileEntityAutoEnchanter.EnchantValidity;
-import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton;
+import Reika.ChromatiCraft.TileEntity.Processing.TileEntityAutoEnchanter.EnchantmentPuzzle;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton.CustomSoundImagedGuiButton;
+import Reika.DragonAPI.Instantiable.IO.PacketTarget;
 import Reika.DragonAPI.Libraries.ReikaEnchantmentHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaPacketHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaGLHelper.BlendMode;
+import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
 import Reika.DragonAPI.Libraries.Rendering.ReikaLiquidRenderer;
 
 public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
@@ -44,6 +46,8 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 	private final TileEntityAutoEnchanter ench;
 
 	private static final ArrayList<Enchantment> validEnchants = new ArrayList();
+
+	private EnchantmentPuzzle puzzle;
 
 	static {
 		for (int i = 0; i < Enchantment.enchantmentsList.length; i++) {
@@ -74,16 +78,18 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 		int dx = 122;
 		int dy = 33;
 		int w = 4;
-		buttonList.add(new CustomSoundGuiButton(0, j+dx-w, k+dy-13, 20, 20, "-", this));
+		;//buttonList.add(new CustomSoundGuiButton(0, j+dx-w, k+dy-13, 20, 20, "-", this));
 		if (ench.isCompatible(this.getActive()) == EnchantValidity.VALID)
-			buttonList.add(new CustomSoundGuiButton(1, j+dx+20+w, k+dy-13, 20, 20, "+", this));
+			;//buttonList.add(new CustomSoundGuiButton(1, j+dx+20+w, k+dy-13, 20, 20, "+", this));
 		else
-			buttonList.add(new CustomSoundGuiButton(1, j+dx+20+w, k+dy-13, 20, 20, "x", this).disable());
+			;//buttonList.add(new CustomSoundGuiButton(1, j+dx+20+w, k+dy-13, 20, 20, "x", this).disable());
 
-		buttonList.add(new CustomSoundGuiButton(10, j+dx-w, k+dy+20+5-13, 48, 20, "Reset", this));
+		//buttonList.add(new CustomSoundGuiButton(10, j+dx-w, k+dy+20+5-13, 48, 20, "Reset", this));
 
 		buttonList.add(new CustomSoundImagedGuiButton(2, j+16, k+72, 7, 14, 200, 200, this.getFullTexturePath(), ChromatiCraft.class, this));
 		buttonList.add(new CustomSoundImagedGuiButton(3, j+154, k+72, 7, 14, 200, 200, this.getFullTexturePath(), ChromatiCraft.class, this));
+
+		puzzle = ench.getPuzzle();
 	}
 
 	@Override
@@ -108,6 +114,10 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 				break;
 		}
 		this.initGui();
+	}
+
+	private void sendPuzzle() {
+		ReikaPacketHelper.sendNBTPacket(ChromatiCraft.packetChannel, ChromaPackets.ENCHANTERPUZZLESYNC.ordinal(), puzzle.writeToNBT(), PacketTarget.server);
 	}
 
 	private Function<Enchantment, Boolean> getFilter(boolean newType, boolean skipInvalid) {
@@ -181,6 +191,34 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 		GL11.glEnable(GL11.GL_BLEND);
 
 		this.drawSearch();
+
+		int gx = 61;
+		int gz = 14;
+		int sz = 8;
+		for (int x = 0; x < EnchantmentPuzzle.SIZE; x++) {
+			for (int z = 0; z < EnchantmentPuzzle.SIZE; z++) {
+				int dx = gx+x*sz;
+				int dz = gz+z*sz;
+				EnchantmentPuzzle.Tile t = puzzle.getCurrentTile(x, z);
+				api.drawRect(dx, dz, sz, sz, 0x141414, false);
+				if (t != null)
+					t.render(dx, dz, sz, 0);
+			}
+		}
+	}
+
+	@Override
+	protected void mouseClicked(int x, int y, int b) {
+		super.mouseClicked(x, y, b);
+
+		int gx = 61;
+		int gz = 14;
+		int sz = 8;
+		if (x >= gx && x <= gx+EnchantmentPuzzle.SIZE*sz && y >= gz && y <= gz+EnchantmentPuzzle.SIZE*sz) {
+			int i = (x-gx)/sz;
+			int k = (y-gz)/sz;
+			ReikaJavaLibrary.pConsole(puzzle.getCurrentTile(i, k).writeToNBT());
+		}
 	}
 
 	@Override
@@ -195,7 +233,7 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 
 	@Override
 	public String getGuiTexture() {
-		return "enchanter2";
+		return "enchanter3";
 	}
 
 	@Override

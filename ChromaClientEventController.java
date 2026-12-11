@@ -1043,14 +1043,14 @@ public class ChromaClientEventController implements ProfileEventWatcher, ChunkWo
 		//float f = 1-ReikaWorldHelper.getSunIntensity(world, true, ReikaRenderHelper.getPartialTickTime());
 		//ChromaShaders.BLOOM.setIntensity(f);
 		//ChromaShaders.BLOOM.getShader().setEnabled(f > 0);
+		EntityPlayer ep = Minecraft.getMinecraft().thePlayer;
 		if (UnknownArtefactGenerator.instance.canGenerateIn(world))
-			ArtefactSpawner.instance.updateShader(world);
+			ArtefactSpawner.instance.updateShader(world, ep);
 		if (world.provider.dimensionId == ExtraChromaIDs.DIMID.getValue()) {
 			if (MinecraftForgeClient.getRenderPass() == 1) {
 				SkyRiverRenderer.instance.render();
 				ChromaDimensionManager.renderAurorae();
 			}
-			EntityPlayer ep = Minecraft.getMinecraft().thePlayer;
 			ChromaCloudRenderer.instance.drawVoidFog(ep);
 		}
 	}

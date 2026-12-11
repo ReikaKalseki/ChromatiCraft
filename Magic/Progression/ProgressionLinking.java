@@ -162,7 +162,7 @@ public class ProgressionLinking {
 					if (rl1 != rl2) {
 						return LinkFailure.LEVELS;
 					}
-					if (!ProgressionManager.instance.isProgressionEqual(ep1, ep2, instance.getLinkIgnoreList())) {
+					if (!ProgressionManager.instance.isProgressionEqual(ep1, ep2, false, instance.getLinkIgnoreList())) {
 						return new LinkFailure("Mismatched Progression", ChromaIcons.QUESTION);
 					}
 					return null;

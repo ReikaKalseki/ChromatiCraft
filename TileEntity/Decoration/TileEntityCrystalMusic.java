@@ -325,7 +325,7 @@ public class TileEntityCrystalMusic extends TileEntityChromaticBase implements S
 		}
 
 		if (canPlay) {
-			temple.onNote(world, n.key, track, playTick);
+			temple.onNote(world, x, y, z, n.key, track, playTick);
 			ChromaSound s = this.getVoice(track, n);
 			float f = (float)CrystalMusicManager.instance.getPitchFactor(n.key);
 			float v = n.volume/100F;
@@ -477,7 +477,7 @@ public class TileEntityCrystalMusic extends TileEntityChromaticBase implements S
 
 	@SideOnly(Side.CLIENT)
 	public void onTempleNote(MusicKey mk, int track, int tick) {
-		temple.onNote(worldObj, mk, track, tick);
+		temple.onNote(worldObj, xCoord, yCoord, zCoord, mk, track, tick);
 	}
 
 	@SideOnly(Side.CLIENT)

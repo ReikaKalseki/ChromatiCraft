@@ -9,17 +9,24 @@
  ******************************************************************************/
 package Reika.ChromatiCraft.TileEntity.Processing;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Random;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.ImmutablePair;
+import org.lwjgl.opengl.GL11;
 
 import net.minecraft.block.BlockEnchantmentTable;
+import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnumEnchantmentType;
 import net.minecraft.entity.player.EntityPlayer;
@@ -31,6 +38,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
 import net.minecraft.item.ItemTool;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagInt;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -48,11 +58,16 @@ import Reika.ChromatiCraft.Base.ItemChromaTool;
 import Reika.ChromatiCraft.Base.TileEntity.FluidReceiverInventoryBase;
 import Reika.ChromatiCraft.Registry.ChromaEnchants;
 import Reika.ChromatiCraft.Registry.ChromaItems;
+import Reika.ChromatiCraft.Registry.ChromaSounds;
 import Reika.ChromatiCraft.Registry.ChromaTiles;
+import Reika.ChromatiCraft.World.Dimension.Structure.Water.WaterPath;
 import Reika.DragonAPI.ModList;
 import Reika.DragonAPI.Instantiable.StepTimer;
+import Reika.DragonAPI.Libraries.ReikaDirectionHelper;
 import Reika.DragonAPI.Libraries.ReikaEnchantmentHelper;
+import Reika.DragonAPI.Libraries.ReikaNBTHelper.NBTTypes;
 import Reika.DragonAPI.Libraries.ReikaRegistryHelper;
+import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaRandomHelper;
 import Reika.DragonAPI.Libraries.MathSci.ReikaMathLibrary;
 import Reika.DragonAPI.ModInteract.ItemHandlers.InfusionEnchantmentHandler;
@@ -61,6 +76,8 @@ import Reika.DragonAPI.ModInteract.ItemHandlers.TinkerToolHandler;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.Event.Result;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
 public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implements ChromaPowered, ChromaExtractable, OperationInterval, VariableTexture {
 
@@ -120,6 +137,8 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 
 	private StepTimer progress = new StepTimer(40);
 	public int progressTimer;
+	private EnchantmentPuzzle puzzle;
+	private boolean canWork;
 
 	public static Map<Enchantment, Integer> getBoostedLevels() {
 		return Collections.unmodifiableMap(boostedLevels);
@@ -132,7 +151,8 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 
 	@Override
 	public void updateEntity(World world, int x, int y, int z, int meta) {
-
+		if (puzzle == null)
+			this.updatePuzzle();
 		if (this.canProgress()) {
 			progress.update();
 			if (progress.checkCap()) {
@@ -151,7 +171,7 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 	}
 
 	private boolean canProgress() {
-		return this.isValid(inv[0]) && this.hasSufficientChroma() && this.enchanting();
+		return canWork && this.isValid(inv[0]) && this.hasSufficientChroma() && this.enchanting();
 	}
 
 	private boolean hasSufficientChroma() {
@@ -369,10 +389,12 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		level = Math.min(this.getMaxEnchantmentLevel(e), level);
 		if (level <= 0) {
 			this.removeEnchantment(e);
+			this.updatePuzzle();
 			return true;
 		}
 		else {
 			selected.put(e, level);
+			this.updatePuzzle();
 			return true;
 		}
 	}
@@ -420,6 +442,7 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 
 	public void clearEnchantments() {
 		selected.clear();
+		this.updatePuzzle();
 	}
 
 	public int getEnchantment(Enchantment e) {
@@ -465,6 +488,10 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 				NBT.setInteger(Enchantment.enchantmentsList[i].getName(), lvl);
 			}
 		}
+
+		if (puzzle == null)
+			this.updatePuzzle();
+		NBT.setTag("puzzle", puzzle.writeToNBT());
 	}
 
 	@Override
@@ -478,6 +505,27 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 				if (lvl > 0)
 					selected.put(Enchantment.enchantmentsList[i], lvl);
 			}
+		}
+		if (puzzle == null)
+			puzzle = new EnchantmentPuzzle();
+		puzzle.readFromNBT(NBT.getCompoundTag("puzzle"));
+	}
+
+	public EnchantmentPuzzle getPuzzle() {
+		return puzzle;
+	}
+
+	public void updatePuzzle(NBTTagCompound client) {
+		puzzle.readFromNBT(client);
+		//this.writeSyncTag(client);
+		this.validatePuzzle(true);
+	}
+
+	public void validatePuzzle(boolean sound) {
+		boolean valid = puzzle.validate();
+		canWork = valid;
+		if (valid && sound) {
+			ChromaSounds.CAST.playSoundAtBlock(this);
 		}
 	}
 
@@ -596,6 +644,299 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 	@Override
 	public boolean hasWork() {
 		return this.getState() == OperationState.RUNNING;
+	}
+
+	@Override
+	protected void onSetSlot(int slot, ItemStack is) {
+		this.updatePuzzle();
+	}
+
+	private void updatePuzzle() {
+		if (puzzle == null)
+			puzzle = new EnchantmentPuzzle();
+		if (!worldObj.isRemote) {
+			puzzle.generate(this.computePuzzleDifficulty());
+			this.syncAllData(false);
+		}
+	}
+
+	private double computePuzzleDifficulty() {
+		return 1;
+	}
+
+	public static class EnchantmentPuzzle {
+
+		private static final Random rand = new Random();
+
+		public static final int SIZE = 6;
+
+		public static final int START_ROW = SIZE-1;
+		public static final int START_COL = 0;
+		public static final int END_ROW = 0;
+		public static final int END_COL = SIZE-1;
+
+		private double difficultyFactor;
+		private final Tile[][] solution = new Tile[SIZE][SIZE];
+		private final Tile[][] currentGrid = new Tile[SIZE][SIZE];
+		private final ArrayList<Tile> allTiles = new ArrayList();
+
+		public void generate(double f) {
+			allTiles.clear();
+			difficultyFactor = f;
+			WaterPath pathA = new WaterPath(START_COL, START_ROW, END_COL, END_ROW, SIZE, false);
+			WaterPath pathB = new WaterPath(START_COL, START_ROW, END_COL, END_ROW, SIZE, false);
+			pathA.genPath(rand, f);
+			pathB.genPath(rand, f);
+			for (int k = 0; k < SIZE; k++) {
+				for (int i = 0; i < SIZE; i++) {
+					ArrayList<ForgeDirection> s1 = new ArrayList(pathA.getConnections(i, k));
+					ArrayList<ForgeDirection> s2 = new ArrayList(pathB.getConnections(i, k));
+					if (i == START_COL && k == START_ROW) {
+						s1.add(ForgeDirection.WEST);
+						s2.add(ForgeDirection.WEST);
+					}
+					else if (i == END_COL && k == END_ROW) {
+						s1.add(ForgeDirection.EAST);
+						s2.add(ForgeDirection.EAST);
+					}
+					Tile t = new Tile(i, k, s1, s2);
+					solution[i][k] = t;
+					allTiles.add(t);
+				}
+			}
+			Collections.shuffle(allTiles);
+		}
+
+		public Tile putTile(Tile t, int i, int k) {
+			Tile old = currentGrid[i][k];
+			currentGrid[i][k] = t;
+			if (t != null) {
+				t.currentPositionX = i;
+				t.currentPositionZ = k;
+			}
+			if (old != null) {
+				t.currentPositionX = -1;
+				t.currentPositionZ = -1;
+			}
+			return old;
+		}
+
+		public boolean validate() {
+			for (int i = 0; i < SIZE; i++) {
+				for (int k = 0; k < SIZE; k++) {
+					if (solution[i][k].equals(currentGrid[i][k]))
+						return false;
+				}
+			}
+			return true;
+		}
+
+		public Tile getCurrentTile(int x, int z) {
+			return currentGrid[x][z];
+		}
+
+		public Tile getExpectedTile(int x, int z) {
+			return solution[x][z];
+		}
+
+		public List<Tile> getUnusedTiles() {
+			return allTiles.stream().filter(t -> t.currentPositionX < 0 || t.currentPositionZ < 0).collect(Collectors.toList());
+		}
+
+		public List<Tile> getTiles() {
+			return Collections.unmodifiableList(allTiles);
+		}
+
+		public NBTTagCompound writeToNBT() {
+			NBTTagCompound tag = new NBTTagCompound();
+			NBTTagList li = new NBTTagList();
+			for (Tile t : allTiles) {
+				li.appendTag(t.writeToNBT());
+			}
+			tag.setTag("list", li);
+			tag.setDouble("difficulty", difficultyFactor);
+			return tag;
+		}
+
+		public void readFromNBT(NBTTagCompound tag) {
+			allTiles.clear();
+			for (int i = 0; i < SIZE; i++) {
+				for (int k = 0; k < SIZE; k++) {
+					solution[i][k] = currentGrid[i][k] = null;
+				}
+			}
+			NBTTagList li = tag.getTagList("list", NBTTypes.COMPOUND.ID);
+			for (Object o : li.tagList) {
+				NBTTagCompound inner = (NBTTagCompound)o;
+				Tile t = this.tileFromNBT(inner);
+				//t.id = UUID.fromString(inner.getString("uid"));
+				allTiles.add(t);
+				solution[t.tileTargetX][t.tileTargetZ] = t;
+				if (t.currentPositionX >= 0 && t.currentPositionZ >= 0)
+					currentGrid[t.currentPositionX][t.currentPositionZ] = t;
+			}
+			if (allTiles.isEmpty())
+				this.generate(tag.getDouble("difficulty"));
+			else
+				Collections.shuffle(allTiles);
+		}
+
+		private Tile tileFromNBT(NBTTagCompound tag) {
+			NBTTagList li1 = tag.getTagList("ca", NBTTypes.INT.ID);
+			NBTTagList li2 = tag.getTagList("cb", NBTTypes.INT.ID);
+			ForgeDirection[] arr1 = new ForgeDirection[li1.tagList.size()];
+			ForgeDirection[] arr2 = new ForgeDirection[li2.tagList.size()];
+			for (int i = 0; i < arr1.length; i++) {
+				arr1[i] = ForgeDirection.VALID_DIRECTIONS[((NBTTagInt)li1.tagList.get(i)).func_150287_d()];
+			}
+			for (int i = 0; i < arr2.length; i++) {
+				arr2[i] = ForgeDirection.VALID_DIRECTIONS[((NBTTagInt)li2.tagList.get(i)).func_150287_d()];
+			}
+			return new Tile(tag.getInteger("x"), tag.getInteger("z"), arr1, arr2);
+		}
+
+		public class Tile {
+
+			//private UUID id = UUID.randomUUID();
+
+			private final ForgeDirection[] connectionsA;
+			private final ForgeDirection[] connectionsB;
+
+			private final int tileTargetX;
+			private final int tileTargetZ;
+
+			private int currentPositionX = -1;
+			private int currentPositionZ = -1;
+
+			private Tile(int x, int z, ForgeDirection[] s1, ForgeDirection[] s2) {
+				tileTargetX = x;
+				tileTargetZ = z;
+				connectionsA = s1;
+				connectionsB = s2;
+			}
+
+			private Tile(int x, int z, Collection<ForgeDirection> s1, Collection<ForgeDirection> s2) {
+				this(x, z, s1.toArray(new ForgeDirection[s1.size()]), s2.toArray(new ForgeDirection[s2.size()]));
+			}
+
+			@Override
+			public boolean equals(Object o) {
+				return o instanceof Tile && this.equals((Tile)o);
+			}
+
+			public boolean equals(Tile t) {
+				return this.matchConnections(connectionsA, t.connectionsA) && this.matchConnections(connectionsB, t.connectionsB);
+			}
+
+			@Override
+			public String toString() {
+				return String.format("%d,%d: %s, %s", tileTargetX, tileTargetZ, Arrays.toString(connectionsA), Arrays.toString(connectionsB));
+			}
+
+			public boolean matchConnections(ForgeDirection[] d1, ForgeDirection[] d2) {
+				ForgeDirection[] copy1 = d1.clone();
+				ForgeDirection[] copy2 = d2.clone();
+				Arrays.sort(copy1);
+				Arrays.sort(copy2);
+				return Arrays.equals(copy1, copy2);
+			}
+
+			public NBTTagCompound writeToNBT() {
+				NBTTagCompound tag = new NBTTagCompound();
+				tag.setInteger("x", tileTargetX);
+				tag.setInteger("z", tileTargetZ);
+				NBTTagList li1 = new NBTTagList();
+				NBTTagList li2 = new NBTTagList();
+				for (int i = 0; i < connectionsA.length; i++) {
+					li1.appendTag(new NBTTagInt(connectionsA[i].ordinal()));
+				}
+				for (int i = 0; i < connectionsB.length; i++) {
+					li2.appendTag(new NBTTagInt(connectionsB[i].ordinal()));
+				}
+				tag.setTag("ca", li1);
+				tag.setTag("cb", li2);
+				//tag.setString("uid", id.toString());
+				return tag;
+			}
+
+			@SideOnly(Side.CLIENT)
+			public void render(double x, double y, double size, float flowFraction) {
+				this.drawSections(x, y, size, flowFraction, true, connectionsB);
+				this.drawSections(x, y, size, flowFraction, false, connectionsA);
+			}
+
+			@SideOnly(Side.CLIENT)
+			private void drawSections(double x, double y, double size, float flowFraction, boolean second, ForgeDirection[] dirs) {
+				if (dirs.length == 0)
+					return;
+				double x0 = x+size*0.5;
+				double y0 = y+size*0.5;
+				double dd = size*0.25*(second ? 1 : -1);
+				x0 += dd;
+				y0 += dd;
+				GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+				GL11.glDisable(GL11.GL_CULL_FACE);
+				GL11.glEnable(GL11.GL_BLEND);
+
+				for (int i = 0; i < dirs.length; i++) {
+					ForgeDirection r90a = ReikaDirectionHelper.getRightBy90(dirs[i]);
+					double x1e = x0;
+					double y1e = y0;
+					switch(dirs[i]) {
+						case WEST:
+							x1e = x;
+							break;
+						case EAST:
+							x1e = x+size;
+							break;
+						case NORTH:
+							y1e = y;
+							break;
+						case SOUTH:
+							y1e = y+size;
+							break;
+						default:
+							break;
+					}
+					GL11.glDisable(GL11.GL_TEXTURE_2D);
+					double LINE_WIDTH = size*0.125;
+					double x1a = x0+r90a.offsetX*LINE_WIDTH;
+					double x1b = x1e-r90a.offsetX*LINE_WIDTH;
+					double y1a = y0+r90a.offsetZ*LINE_WIDTH;
+					double y1b = y1e-r90a.offsetZ*LINE_WIDTH;
+
+					Tessellator v5 = Tessellator.instance;
+					v5.startDrawingQuads();
+					v5.setBrightness(240);
+					v5.setColorOpaque_I(second ? 0x606060 : 0xa0a0a0);
+					v5.addVertex(x1a, y1a, 0);
+					v5.addVertex(x1a, y1b, 0);
+					v5.addVertex(x1b, y1b, 0);
+					v5.addVertex(x1b, y1a, 0);
+					v5.draw();
+					if (flowFraction > 0) {
+						GL11.glEnable(GL11.GL_TEXTURE_2D);
+						ReikaTextureHelper.bindTerrainTexture();
+						IIcon ico = ChromatiCraft.chroma.getStillIcon();
+						float u = ico.getMinU();
+						float du = ico.getMaxU();
+						float v = ico.getMinV();
+						float dv = ico.getMaxV();
+						v5.startDrawingQuads();
+						v5.setBrightness(240);
+						v5.setColorRGBA_I(second ? 0xc0c0c0 : 0xffffff, (int)(flowFraction*255));
+						v5.addVertexWithUV(x1a, y1a, 0, u, v);
+						v5.addVertexWithUV(x1a, y1b, 0, u, dv);
+						v5.addVertexWithUV(x1b, y1b, 0, du, dv);
+						v5.addVertexWithUV(x1b, y1a, 0, du, v);
+						v5.draw();
+					}
+				}
+				GL11.glPopAttrib();
+			}
+
+		}
+
 	}
 
 }

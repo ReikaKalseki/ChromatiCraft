@@ -21,26 +21,19 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
-import net.minecraftforge.common.MinecraftForge;
 
 import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.ChromatiCraft.Auxiliary.Render.ChromaFontRenderer.FontType;
 import Reika.ChromatiCraft.Base.GuiBookSection;
 import Reika.ChromatiCraft.Registry.ChromaGuis;
-import Reika.ChromatiCraft.Registry.ChromaSounds;
-import Reika.DragonAPI.ModList;
 import Reika.DragonAPI.IO.DelegateFontRenderer;
 import Reika.DragonAPI.Instantiable.AlphabeticItemComparator;
 import Reika.DragonAPI.Instantiable.Data.Maps.ItemHashMap;
-import Reika.DragonAPI.Instantiable.Event.NEIRecipeCheckEvent;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton.CustomSoundImagedGuiButton;
 import Reika.DragonAPI.Libraries.ReikaRecipeHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaChatHelper;
-import Reika.DragonAPI.Libraries.IO.ReikaSoundHelper;
 import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
 import Reika.DragonAPI.Libraries.Rendering.ReikaRenderHelper;
-
-import codechicken.nei.NEIClientConfig;
 
 public class GuiCraftingRecipe extends GuiBookSection {
 
@@ -75,26 +68,6 @@ public class GuiCraftingRecipe extends GuiBookSection {
 		if (subpage == 0 && this.getItemCounts().size() > 10) {
 			buttonList.add(new CustomSoundImagedGuiButton(2, j+205, k+50, 12, 10, 100, 6, file, ChromatiCraft.class, this));
 			buttonList.add(new CustomSoundImagedGuiButton(3, j+205, k+60, 12, 10, 112, 6, file, ChromatiCraft.class, this));
-		}
-	}
-
-	@Override
-	public final void keyTyped(char c, int key) {
-		super.keyTyped(c, key);
-
-		if (ModList.NEI.isLoaded() && key == NEIClientConfig.getKeyBinding("gui.recipe") && !NEIClientConfig.isHidden()) {
-			int x = ReikaGuiAPI.instance.getMouseRealX();
-			int y = ReikaGuiAPI.instance.getMouseRealY();
-			int j = (width - xSize) / 2;
-			int k = (height - ySize) / 2;
-			if (x >= j && y >= k && x < j+xSize && y < k+ySize) {
-				ItemStack is = ReikaGuiAPI.instance.getItemRenderAt(x, y);
-				if (is != null) {
-					ReikaSoundHelper.playClientSound(ChromaSounds.GUICLICK, player, 0.33F, 1);
-					if (!MinecraftForge.EVENT_BUS.post(new NEIRecipeCheckEvent(null, is)))
-						codechicken.nei.recipe.GuiCraftingRecipe.openRecipeGui("item", is);
-				}
-			}
 		}
 	}
 

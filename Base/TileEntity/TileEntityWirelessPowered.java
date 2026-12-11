@@ -39,7 +39,7 @@ public abstract class TileEntityWirelessPowered extends TileEntityChromaticBase 
 	private static AdjacencyCheckHandlerImpl adjacency;
 
 	public static void loadAdjacencyHandler() {
-		TileEntityAdjacencyUpgrade.getOrCreateAdjacencyCheckHandler(CrystalElement.BLACK, null);
+		adjacency = TileEntityAdjacencyUpgrade.getOrCreateAdjacencyCheckHandler(CrystalElement.BLACK, null);
 	}
 
 	protected final ElementTagCompound energy = new ElementTagCompound();
@@ -64,7 +64,7 @@ public abstract class TileEntityWirelessPowered extends TileEntityChromaticBase 
 	}
 
 	private void calcEfficiency() {
-		efficiencyBoost = adjacency.getAdjacentUpgrade(this);
+		efficiencyBoost = adjacency == null ? 0 : adjacency.getAdjacentUpgrade(this);
 	}
 
 	protected final boolean requestEnergy(CrystalElement e, int amt) {

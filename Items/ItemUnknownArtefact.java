@@ -28,6 +28,7 @@ import net.minecraft.world.World;
 
 import Reika.ChromatiCraft.Auxiliary.Render.ChromaFontRenderer;
 import Reika.ChromatiCraft.Base.ItemChromaMulti;
+import Reika.ChromatiCraft.Magic.Artefact.ArtefactSpawner;
 import Reika.ChromatiCraft.Magic.Artefact.UABombingEffects;
 import Reika.ChromatiCraft.Registry.ChromaBlocks;
 import Reika.ChromatiCraft.Registry.ChromaIcons;
@@ -213,11 +214,13 @@ public class ItemUnknownArtefact extends ItemChromaMulti implements AnimatedSpri
 
 	@SideOnly(Side.CLIENT)
 	private void doItemFX(World world, Entity e, ItemStack is) {
-		doUA_FX(world, e.posX, e.posY, e.posZ, false);
+		doUA_FX(world, e.posX, e.posY, e.posZ, false, true);
 	}
 
 	@SideOnly(Side.CLIENT)
-	public static void doUA_FX(World world, double posX, double posY, double posZ, boolean renderThroughGround) {
+	public static void doUA_FX(World world, double posX, double posY, double posZ, boolean renderThroughGround, boolean always) {
+		if (!always && ArtefactSpawner.instance.isShaderActive(world, Minecraft.getMinecraft().thePlayer)) //avoid seemingly nonsense particles
+			return;
 		if (rand.nextBoolean()) {
 			double px = ReikaRandomHelper.getRandomPlusMinus(posX, 1);
 			double py = ReikaRandomHelper.getRandomPlusMinus(posY+0.25, 1);

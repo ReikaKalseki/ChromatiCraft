@@ -104,6 +104,7 @@ public enum ChromaOptions implements SegmentedConfigList, SelectiveConfig, Integ
 	//RECURSIVEPOUCH("Allow Recursive Aura Pouches", true),
 	LUMCLIFFSEEDSHIFT("Luminous Cliffs Terrain Shape Seed Shift", 0), //A modifier for the seed used to generate luminous cliffs terrain. Allows you to try a new terrain layout for a biome while keeping the overall world seed
 	SPLITTOOLTIP("Split energy tooltips into 4x4 lines rather than one long 1x16 line", false),
+	BOOKSAVE("Lexicon saves open page on close", false)
 	;
 
 	private String label;
@@ -343,6 +344,7 @@ public enum ChromaOptions implements SegmentedConfigList, SelectiveConfig, Integ
 			case PROGSHADER:
 			case ABILITYSHOWONLY:
 			case SPLITTOOLTIP:
+			case BOOKSAVE:
 				return true;
 			default:
 				return false;

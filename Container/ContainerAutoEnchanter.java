@@ -31,7 +31,7 @@ public class ContainerAutoEnchanter extends CoreContainer {
 		super(player, te);
 		tile = te;
 
-		this.addSlot(0, 80, 35);
+		this.addSlot(0, 133, 30);
 		this.addSlot(1, 14, 51);
 
 		this.addPlayerInventoryWithOffset(player, 0, 15);

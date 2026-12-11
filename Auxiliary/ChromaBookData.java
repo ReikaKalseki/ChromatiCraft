@@ -73,7 +73,7 @@ public class ChromaBookData {
 	}
 
 	public static void drawCastingRecipe(FontRenderer fr, RenderItem ri, CastingRecipe c, int subpage, int posX, int posY, boolean isBook) {
-		rand.setSeed(System.currentTimeMillis()/1000);
+		rand.setSeed(System.currentTimeMillis()/10000);
 		rand.nextBoolean();
 		ItemStack isout = c.getOutputForDisplay();
 		ItemStack ctr = c instanceof MultiBlockCastingRecipe ? ((MultiBlockCastingRecipe)c).getMainInput() : c.getArrayForDisplay()[4];

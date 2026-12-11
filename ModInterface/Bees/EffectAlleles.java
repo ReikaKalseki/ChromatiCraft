@@ -829,7 +829,7 @@ public class EffectAlleles {
 					if (d >= 1024)
 						f = 4*(1-d/4096);
 					if (f >= 1 || ReikaRandomHelper.doWithChance(f))
-						ItemUnknownArtefact.doUA_FX(world, c.posX+0.5, c.posY+0.5, c.posZ+0.5, d <= 256);
+						ItemUnknownArtefact.doUA_FX(world, c.posX+0.5, c.posY+0.5, c.posZ+0.5, d <= 256, true);
 				}
 			}
 			return ied;

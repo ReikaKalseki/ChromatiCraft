@@ -1,8 +1,8 @@
 /*******************************************************************************
  * @author Reika Kalseki
- * 
+ *
  * Copyright 2017
- * 
+ *
  * All rights reserved.
  * Distribution of the software in any form is only allowed with
  * explicit, prior permission from the owner.
@@ -52,7 +52,7 @@ public class RenderItemFabricator extends ChromaRenderBase {
 			double s2 = s;//0.25;
 			float tick = par8+te.getTicksExisted();
 			ei.age = 0;
-			ei.hoverStart = MathHelper.sin(tick/4F * 0.2F + 0.2F);
+			ei.hoverStart = MathHelper.sin(tick/6F * 0.2F + 0.2F);
 			ei.rotationYaw = 0;
 			//for (double dt = -0.0625; dt <= 0.0625; dt += 0.0625) {
 			boolean blend = true;//Math.abs(dt) < 0.125;
@@ -73,7 +73,7 @@ public class RenderItemFabricator extends ChromaRenderBase {
 			}
 			ReikaRenderHelper.disableEntityLighting();
 			RenderItem.renderInFrame = true;
-			RenderManager.instance.renderEntityWithPosYaw(ei, 0, 0, 0, 0, 0/*tick*/);
+			RenderManager.instance.renderEntityWithPosYaw(ei, 0, 0.125, 0, 0, 0/*tick*/);
 			RenderItem.renderInFrame = false;
 			ReikaRenderHelper.enableEntityLighting();
 			if (blend) {

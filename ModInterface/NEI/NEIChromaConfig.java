@@ -37,6 +37,8 @@ public class NEIChromaConfig implements IConfigureNEI {
 
 	private static final ChromaNEITabOccluder occlusion = new ChromaNEITabOccluder();
 
+	private static Boolean gtnhCache = null;
+
 	public static final Comparator<CachedRecipe> elementRecipeSorter = new Comparator<CachedRecipe>() {
 
 		@Override
@@ -123,6 +125,18 @@ public class NEIChromaConfig implements IConfigureNEI {
 	@Override
 	public String getVersion() {
 		return "Gamma";
+	}
+
+	public static boolean isGTNH() {
+		if (gtnhCache == null) {
+			try {
+				gtnhCache = (Class.forName("codechicken.nei.BookmarkPanel") != null);
+			}
+			catch (Exception e) {
+				gtnhCache = false;
+			}
+		}
+		return gtnhCache.booleanValue();
 	}
 
 }

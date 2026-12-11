@@ -1,8 +1,8 @@
 /*******************************************************************************
  * @author Reika Kalseki
- * 
+ *
  * Copyright 2017
- * 
+ *
  * All rights reserved.
  * Distribution of the software in any form is only allowed with
  * explicit, prior permission from the owner.
@@ -11,9 +11,11 @@ package Reika.ChromatiCraft.World.Dimension.Structure.Water;
 
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Random;
+import java.util.Set;
 
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -26,19 +28,20 @@ public class WaterPath {
 
 	final Point startLoc;
 	final Point endLoc;
-	private final int gridSize;
+	private final int centerOffset;
+	private final int totalGridSize;
 
 	private final HashSet<Point> visitedCells = new HashSet();
 	final LinkedList<Point> solution = new LinkedList();
 
 	final HashSet<ForgeDirection>[][] lockSides;
 
-	public WaterPath(int sx, int sz, int ex, int ez, int size) {
+	public WaterPath(int sx, int sz, int ex, int ez, int size, boolean centered) {
 		startLoc = new Point(sx, sz);
 		endLoc = new Point(ex, ez);
-		gridSize = size;
-		int s = size*2+1;
-		lockSides = new HashSet[s][s];
+		centerOffset = centered ? size : 0;
+		totalGridSize = centered ? size*2+1 : size;
+		lockSides = new HashSet[totalGridSize][totalGridSize];
 		for (int i = 0; i < lockSides.length; i++) {
 			for (int k = 0; k < lockSides[i].length; k++) {
 				lockSides[i][k] = new HashSet();
@@ -48,7 +51,7 @@ public class WaterPath {
 		visitedCells.add(endLoc);
 	}
 
-	public void genPath(Random rand) {
+	public void genPath(Random rand, double factor) {
 		ArrayList<Point> li = this.generateShortestPath();
 		boolean flag = true;
 		while (flag) {
@@ -119,7 +122,7 @@ public class WaterPath {
 
 	private boolean canStepTo(Point from, ForgeDirection dir, int dist, boolean allowRevisit) {
 		Point to = new Point(from.x+dir.offsetX*dist, from.y+dir.offsetZ*dist);
-		return Math.abs(to.x) <= gridSize && Math.abs(to.y) <= gridSize && (allowRevisit || !visitedCells.contains(to));
+		return to.x >= 0 && to.x < totalGridSize && to.y >= 0 && to.y < totalGridSize && (allowRevisit || !visitedCells.contains(to));
 	}
 
 	private Point stepTo(Point from, ForgeDirection dir) {
@@ -130,10 +133,10 @@ public class WaterPath {
 
 	private void stepTo(Point from, Point to) {
 		ForgeDirection dir = ReikaDirectionHelper.getDirectionBetween(from, to);
-		int idx1a = from.x+gridSize;
-		int idx1b = from.y+gridSize;
-		int idx2a = to.x+gridSize;
-		int idx2b = to.y+gridSize;
+		int idx1a = from.x+centerOffset;
+		int idx1b = from.y+centerOffset;
+		int idx2a = to.x+centerOffset;
+		int idx2b = to.y+centerOffset;
 		lockSides[idx1a][idx1b].add(dir);
 		lockSides[idx2a][idx2b].add(dir.getOpposite());
 	}
@@ -153,6 +156,10 @@ public class WaterPath {
 
 	public boolean endsAt(Point p) {
 		return endLoc.equals(p);
+	}
+
+	public Set<ForgeDirection> getConnections(int x, int y) {
+		return Collections.unmodifiableSet(lockSides[x][y]);
 	}
 
 }

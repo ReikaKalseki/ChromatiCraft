@@ -17,6 +17,7 @@ import java.util.HashMap;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
@@ -36,6 +37,7 @@ import Reika.DragonAPI.Instantiable.GUI.GuiItemDisplay;
 import Reika.DragonAPI.Instantiable.GUI.GuiItemDisplay.GuiStackDisplay;
 import Reika.DragonAPI.Instantiable.GUI.GuiItemDisplay.GuiStackListDisplay;
 import Reika.DragonAPI.Libraries.ReikaPlayerAPI;
+import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
 import Reika.DragonAPI.ModInteract.DeepInteract.ReikaThaumHelper;
 
 import thaumcraft.api.aspects.Aspect;
@@ -86,13 +88,17 @@ public class TileEntityPlayerDelegate extends TileEntityAdjacencyUpgrade {
 			if (b instanceof CrystalBlock && rand.nextInt(80/(this.getTier()+1)) == 0) {
 				CrystalBlock c = (CrystalBlock)b;
 				CrystalElement e = CrystalElement.elements[world.getBlockMetadata(dx, dy, dz)];
-				if (e == CrystalElement.PURPLE) {
-					CrystalPotionController.instance.applyEffectFromColor(c.getDuration(e), c.getPotionLevel(e), this.getPlacer(), e, false);
+				EntityPlayer ep = this.getPlacer();
+				if (ep != null && ep instanceof EntityPlayerMP && !ReikaPlayerAPI.isFake(ep)) {
+					if (e == CrystalElement.PURPLE)
+						CrystalPotionController.instance.applyEffectFromColor(c.getDuration(e), c.getPotionLevel(e), ep, e, false);
+					else if (c.shouldGiveEffects(e) && c.performEffect(e))
+						c.applyEffect(e, ReikaJavaLibrary.makeListFrom(ep), dx, dy, dz, -1);
+					return EffectResult.ACTION;
 				}
-				else if (c.shouldGiveEffects(e) && c.performEffect(e)) {
-					c.updateEffects(world, dx, dy, dz);
+				else {
+					return EffectResult.CONTINUE;
 				}
-				return EffectResult.ACTION;
 			}
 		}
 		return EffectResult.CONTINUE;

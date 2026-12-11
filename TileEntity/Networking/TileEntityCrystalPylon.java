@@ -60,7 +60,6 @@ import Reika.ChromatiCraft.Magic.ElementTagCompound;
 import Reika.ChromatiCraft.Magic.Interfaces.ChargingPoint;
 import Reika.ChromatiCraft.Magic.Interfaces.CrystalNetworkTile;
 import Reika.ChromatiCraft.Magic.Interfaces.CrystalReceiver;
-import Reika.ChromatiCraft.Magic.Interfaces.CrystalTransmitter;
 import Reika.ChromatiCraft.Magic.Interfaces.NaturalCrystalSource;
 import Reika.ChromatiCraft.Magic.Network.CrystalNetworker;
 import Reika.ChromatiCraft.Magic.Network.CrystalPath;
@@ -475,7 +474,7 @@ public class TileEntityCrystalPylon extends CrystalTransmitterBase implements Na
 			}
 			if (attack) {
 				this.attackEntity(e, true);
-				this.sendClientAttack(this, e);
+				this.sendClientAttack(e);
 			}
 		}
 	}
@@ -868,25 +867,6 @@ public class TileEntityCrystalPylon extends CrystalTransmitterBase implements Na
 		}
 		ReikaSoundHelper.playClientSound(ChromaSounds.DISCHARGE, x+0.5, y+0.5, z+0.5, 1, 1, false);
 	}
-
-	@SideOnly(Side.CLIENT)
-	public void particleAttack(int sx, int sy, int sz, int x, int y, int z) {
-		int n = 8+rand.nextInt(24);
-		for (int i = 0; i < n; i++) {
-			float rx = sx+rand.nextFloat();
-			float ry = sy+rand.nextFloat();
-			float rz = sz+rand.nextFloat();
-			double dx = x-sx;
-			double dy = y-sy;
-			double dz = z-sz;
-			double dd = ReikaMathLibrary.py3d(dx, dy, dz);
-			double vx = 2*dx/dd;
-			double vy = 2*dy/dd;
-			double vz = 2*dz/dd;
-			EntityFlareFX f = new EntityFlareFX(color, worldObj, rx, ry, rz, vx, vy, vz).setNoGravity();
-			Minecraft.getMinecraft().effectRenderer.addEffect(f);
-		}
-	}
 	/*
 	void attackEntityByProxy(EntityPlayer player, CrystalRepeater te) {
 		this.attackEntity(player);
@@ -914,16 +894,48 @@ public class TileEntityCrystalPylon extends CrystalTransmitterBase implements Na
 		}
 	}
 
-	private void sendClientAttack(CrystalTransmitter te, EntityLivingBase e) {
-		int tx = te.getX();
-		int ty = te.getY();
-		int tz = te.getZ();
-		int x = MathHelper.floor_double(e.posX);
-		int y = MathHelper.floor_double(e.posY)+1;
-		int z = MathHelper.floor_double(e.posZ);
-		ReikaPacketHelper.sendDataPacketWithRadius(ChromatiCraft.packetChannel, ChromaPackets.PYLONATTACK.ordinal(), te.getWorld(), tx, ty, tz, 128, tx, ty, tz, x, y, z);
+	private void sendClientAttack(EntityLivingBase e) {
+		int[] parts = new int[9];
+		parts[0] = xCoord;
+		parts[1] = yCoord;
+		parts[2] = zCoord;
+		int[] px = ReikaJavaLibrary.splitDoubleToInts(e.posX);
+		int[] py = ReikaJavaLibrary.splitDoubleToInts(e.posY+e.height/2);
+		int[] pz = ReikaJavaLibrary.splitDoubleToInts(e.posZ);
+		parts[3] = px[0];
+		parts[4] = px[1];
+		parts[5] = py[0];
+		parts[6] = py[1];
+		parts[7] = pz[0];
+		parts[8] = pz[1];
+		ReikaPacketHelper.sendDataPacketWithRadius(ChromatiCraft.packetChannel, ChromaPackets.PYLONATTACK.ordinal(), this, 128, parts);
 		if (e instanceof EntityPlayerMP)
 			ReikaPacketHelper.sendDataPacket(ChromatiCraft.packetChannel, ChromaPackets.PYLONATTACKRECEIVE.ordinal(), this, (EntityPlayerMP)e, this.getColor().ordinal());
+	}
+
+	@SideOnly(Side.CLIENT)
+	public void receiveClientAttack(int[] data) {
+		int x = data[0];
+		int y = data[1];
+		int z = data[2];
+		double ex = ReikaJavaLibrary.buildDoubleFromInts(data[3], data[4]);
+		double ey = ReikaJavaLibrary.buildDoubleFromInts(data[5], data[6]);
+		double ez = ReikaJavaLibrary.buildDoubleFromInts(data[7], data[8]);
+		int n = 8+rand.nextInt(24);
+		for (int i = 0; i < n; i++) {
+			float rx = x+rand.nextFloat();
+			float ry = y+rand.nextFloat();
+			float rz = z+rand.nextFloat();
+			double dx = ex-x;
+			double dy = ey-y;
+			double dz = ez-z;
+			double dd = ReikaMathLibrary.py3d(dx, dy, dz);
+			double vx = 2*dx/dd;
+			double vy = 2*dy/dd;
+			double vz = 2*dz/dd;
+			EntityFlareFX f = new EntityFlareFX(color, worldObj, rx, ry, rz, vx, vy, vz).setNoGravity();
+			Minecraft.getMinecraft().effectRenderer.addEffect(f);
+		}
 	}
 
 	public void invalidateMultiblock() {

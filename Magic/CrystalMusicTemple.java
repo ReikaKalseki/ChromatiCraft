@@ -124,54 +124,6 @@ public class CrystalMusicTemple {
 	public void onMusicStart(World world, ScoreTrack track0) {
 		if (track0 == null || track0.isEmpty())
 			return;
-		/*
-		int len = track0.getLengthInTicks()/8+1; //8 ticks/beat
-		ExpectedNote[] data = new ExpectedNote[len];
-		for (int i = 0; i < data.length; i++) {
-			if (i == data.length-1) {
-				data[i] = new ExpectedNote();
-			}
-			else {
-				int tick = i*8;
-				NoteData notes = track0.getNoteAt(tick);
-				data[i] = new ExpectedNote(notes.keys());
-			}
-		}*//*
-		int len = track0.getLengthInTicks();
-		ExpectedNote[] data = new ExpectedNote[len/4+1]; //8 ticks/beat + 1 beat after to ensure end; resolutioin is 8th notes
-		/*
-		HashSet<MusicKey> active = null;
-		int last = -1;
-		for (int t = 0; t < len; t++) {
-			int idx = t/8;
-			if (idx != last) {
-				if (active != null) {
-					data[last] = new ExpectedNote(active);
-					ReikaJavaLibrary.pConsole("Putting "+data[last]+" @ "+last);
-				}
-				active = new HashSet();
-			}
-			last = idx;
-			NoteData nd = track0.getNoteAt(t);
-			if (nd != null) {
-				active.addAll(nd.keys());
-			}
-		}
-		 *//*
-		for (int i = 0; i < data.length; i++) {
-			data[i] = new ExpectedNote(i*4);
-		}
-		for (NoteData nd : track0.getNotes()) {
-			int dl = ReikaMathLibrary.roundToNearestX(4, nd.length());
-			int time = ReikaMathLibrary.roundToNearestX(2, nd.tick);
-			time = ReikaMathLibrary.roundDownToX(4, time);
-			for (int t = time; t < time+dl; t++) {
-				int idx = t/4;
-				//ReikaJavaLibrary.pConsole("Adding "+nd.keys()+" to "+idx+" = "+data[idx]+" from "+time+"+"+dl+"="+(dl/4)+"x8ths");
-				data[idx].add(nd.keys());
-			}
-		}
-		  */
 		if (isStructureComplete) {
 			try {
 				this.setMelody(track0);
@@ -180,16 +132,11 @@ public class CrystalMusicTemple {
 				e.printStackTrace();
 			}
 			if (isCorrectMelody) {
-				/*
-				for (Coordinate c : fluidStartLocations) {
-					c.offset(tileLocation).setBlock(world, ChromaBlocks.LIFEWATER.getBlockInstance(), c.getBlockMetadata(world));
-				}*/
 				musicStartTick = world.getTotalWorldTime();
 				lastSection = null;
 				NBTTagCompound tag = new NBTTagCompound();
 				this.writeSyncData(tag);
 				ReikaPacketHelper.sendNBTPacket(ChromatiCraft.packetChannel, ChromaPackets.MUSICTEMPLESTART.ordinal(), tag, new PacketTarget.RadiusTarget(world, tileLocation, 256));
-				//spillFluid(world);
 
 				fluidSource.offset(tileLocation).setBlock(world, Blocks.air);
 
@@ -203,42 +150,6 @@ public class CrystalMusicTemple {
 				}
 			}
 		}
-	}
-
-	private void spillFluid(World world, SongSections s) {
-		/*
-		for (Coordinate c : pitLocations) {
-			c.offset(tileLocation).setBlock(world, Blocks.stonebrick);
-		}
-		 */
-		/*
-		Coordinate c = fluidSource.offset(tileLocation);
-		//c.setBlock(world, ChromaBlocks.LIFEWATER.getBlockInstance(), 15);
-		for (int idx = 0; idx < 8; idx++) {
-			Coordinate c2 = structure.getPillarRoot(idx).offset(tileLocation);
-			for (int i = -1; i <= 1; i++) {
-				for (int k = -1; k <= 1; k++) {
-					if (i != 0 || k != 0) {
-						Coordinate c3 = c2.offset(i, 0, k);
-						int meta = c3.getBlockMetadata(world);
-						while (meta == 15) {
-							c3 = c3.offset(0, 1, 0);
-							meta = c3.getBlockMetadata(world);
-						}
-						if (c3.isEmpty(world) || c3.getBlock(world) == ChromaBlocks.LIFEWATER.getBlockInstance())
-							c3.setBlock(world, ChromaBlocks.LIFEWATER.getBlockInstance(), 1+meta);
-					}
-				}
-			}
-		}*/
-
-		/*
-		if (s.ordinal() >= SongSections.TWO.ordinal()) {
-			for (int i = 2; i < 6; i++) {
-				ForgeDirection dir = ForgeDirection.VALID_DIRECTIONS[i];
-				c.offset(dir, 1).setBlock(world, ChromaBlocks.LIFEWATER.getBlockInstance(), 15);
-			}
-		}*/
 	}
 
 	private void setMelody(ScoreTrack track) {
@@ -261,17 +172,16 @@ public class CrystalMusicTemple {
 		}
 	}
 
-	public void onNote(World world, MusicKey m, int track, int tick) {
+	public void onNote(World world, int x, int y, int z, MusicKey m, int track, int tick) {
 		if (track == 0 && isStructureComplete && isCorrectMelody) {
 			lastNoteTick = tick;
 			if (world.isRemote) {
 				this.onNotePlayed(m, tick);
 			}
 			else {
-				SongSections sec = SongSections.getSectionAt(this.getTick(world));
+				int time = this.getTick(world);
+				SongSections sec = SongSections.getSectionAt(time);
 				if (sec.ordinal() == SongSections.ONE.ordinal()) {
-					//this.spillFluid(world, sec);
-
 					for (int n = 0; n < 8; n++) {
 						Coordinate c = structure.getPillarRoot(n).offset(tileLocation);
 						for (int i = -1; i <= 1; i++) {
@@ -284,19 +194,16 @@ public class CrystalMusicTemple {
 					}
 				}
 				if (sec.ordinal() >= SongSections.THREE.ordinal()) {
-
-				}
-
-				/*
-				Coordinate c = structure.getPillarRoot(this.getPillar(m)).offset(tileLocation);
-				for (int i = -1; i <= 1; i++) {
-					for (int k = -1; k <= 1; k++) {
-						if (i != 0 || k != 0) {
-							world.setBlock(c.xCoord+i, c.yCoord, c.zCoord+k, Blocks.air);
+					int ticks = time-SongSections.THREE.startTick;
+					int r = ticks*2;
+					int r0 = (ticks-1)*2;
+					for (int i = -r; i <= r; i++) {
+						for (int k = -r; k <= r; k++) {
+							if (Math.abs(i) >= r0 || Math.abs(k) >= r0)
+								this.clearTaintAndEerieAt(world, x+i, z+k);
 						}
 					}
 				}
-				 */
 
 				ReikaPacketHelper.sendDataPacketWithRadius(ChromatiCraft.packetChannel, ChromaPackets.MUSICTEMPLE.ordinal(), world, tileLocation, 256, m.ordinal(), track, tick);
 			}
@@ -368,15 +275,22 @@ public class CrystalMusicTemple {
 
 	@ModDependent(ModList.THAUMCRAFT)
 	private void clearTaintAndEerie(World world) {
-		for (int i = -128; i <= 128; i++) {
-			for (int k = -128; k <= 128; k++) {
-				int dx = tileLocation.xCoord+i;
-				int dz = tileLocation.zCoord+k;
-				BiomeGenBase b = world.getBiomeGenForCoords(dx, dz);
-				if (b.biomeID == ThaumIDHandler.Biomes.EERIE.getID() || b.biomeID == ThaumIDHandler.Biomes.TAINT.getID()) {
-					ReikaWorldHelper.convertBiomeRegionFrom(world, dx, dz, b, null, BiomeGenBase.forest, 2048, true);
-				}
+		for (int i = -512; i <= 512; i++) {
+			for (int k = -512; k <= 512; k++) {
+				this.clearTaintAndEerieAt(world, tileLocation.xCoord+i, tileLocation.zCoord+k);
 			}
+		}
+	}
+
+	@ModDependent(ModList.THAUMCRAFT)
+	private void clearTaintAndEerieAt(World world, int dx, int dz) {
+		BiomeGenBase b = world.getBiomeGenForCoords(dx, dz);
+		if (b.biomeID == ThaumIDHandler.Biomes.EERIE.getID() || b.biomeID == ThaumIDHandler.Biomes.TAINT.getID()) {
+			//ReikaWorldHelper.convertBiomeRegionFrom(world, dx, dz, b, null, BiomeGenBase.forest, 2048, true);
+			BiomeGenBase put = ReikaWorldHelper.getNaturalGennedBiomeAt(world, dx, dz);
+			if (put == b)
+				put = BiomeGenBase.forest;
+			ReikaWorldHelper.setBiomeForXZ(world, dx, dz, put, true);
 		}
 	}
 
@@ -402,8 +316,6 @@ public class CrystalMusicTemple {
 		pillarHighlightTimes[this.getPillar(note)] = tick;
 		lastNoteTick = tick;
 		renderBrightness = Math.max(renderBrightness, 0.001F);
-
-		//int n = SongSections.getSectionAt(tick).ordinal()-SongSections.TWO.ordinal()+1;
 		this.stepGlowCalc(1);
 	}
 
@@ -458,7 +370,6 @@ public class CrystalMusicTemple {
 				}
 				break;
 			case TWO:
-				//glowingCoords.add(new GlowingCoord(Minecraft.getMinecraft().theWorld, tileLocation.offset(0, -1, 0)));
 				for (int i = 0; i < 6; i++) {
 					Particle p = new Particle(ParticleTypes.PURPLE, i);
 					particles.add(p);
@@ -480,14 +391,13 @@ public class CrystalMusicTemple {
 
 	@SideOnly(Side.CLIENT)
 	private void updateParticles(SongSections s, float tick) {
-		double t = tick;//Minecraft.getMinecraft().theWorld.getTotalWorldTime()+ptick;//System.currentTimeMillis()/40D;
+		double t = tick;
 		double ft = (tick-s.startTick)/(s.endTime()-s.startTick);
 		switch(s) {
 			case INTRO:
 				float lf = ft >= 0.5 ? 1 : (float)(ft*2);
 				for (Particle p : particles) {
 					p.lscale = lf;
-					//p.angleSpeed = 1;
 				}
 				break;
 			case TWO:
@@ -508,10 +418,6 @@ public class CrystalMusicTemple {
 				for (Particle p : particles) {
 					if (p.type == ParticleTypes.PURPLE)
 						continue;
-					//p.setRadialPosition(tileLocation.xCoord+0.5, tileLocation.zCoord+0.5, tileLocation.yCoord-1.75, p.type.ordinal()*120, 5);
-					//p.motionY = 0.075;
-					//p.motionX = ReikaRandomHelper.getRandomPlusMinus(0, 0.15);
-					//p.motionZ = ReikaRandomHelper.getRandomPlusMinus(0, 0.15);
 					for (Particle p2 : particles) {
 						if (p.type == ParticleTypes.PURPLE)
 							continue;
@@ -645,7 +551,6 @@ public class CrystalMusicTemple {
 		for (int i = 0; i < 8; i++) {
 			float f = this.pillarIntensity(playTick+ptick, i);
 			int c = ReikaColorAPI.mixColors(c1, c0, f);
-
 			if (ft > 0) {
 				Coordinate c2 = structure.getPillarRoot(i);
 				v5.addTranslation(c2.xCoord, c2.yCoord, c2.zCoord);
@@ -662,10 +567,8 @@ public class CrystalMusicTemple {
 			}
 
 			v5.setColorOpaque_I(ReikaColorAPI.getColorWithBrightnessMultiplier(c, Math.min(1, renderBrightness)));
-
 			Map<Coordinate, BlockKey> map = structure.getPillar(i);
 			for (Entry<Coordinate, BlockKey> e : map.entrySet()) {
-				//Coordinate c2 = e.getKey().offset(tileLocation);
 				Coordinate c2 = e.getKey();
 				BlockKey bk = e.getValue();
 				v5.addTranslation(c2.xCoord, c2.yCoord, c2.zCoord);
@@ -1065,8 +968,6 @@ public class CrystalMusicTemple {
 				melody.add(e);
 				tick += 4;
 			}
-
-			//ReikaJavaLibrary.pConsole(melody);
 		}
 
 		public int tickLength() {

@@ -35,7 +35,6 @@ import Reika.ChromatiCraft.World.IWG.UnknownArtefactGenerator;
 import Reika.DragonAPI.Auxiliary.Trackers.TickRegistry.TickHandler;
 import Reika.DragonAPI.Auxiliary.Trackers.TickRegistry.TickType;
 import Reika.DragonAPI.Instantiable.Data.Immutable.Coordinate;
-import Reika.DragonAPI.Instantiable.Data.Immutable.DecimalPosition;
 import Reika.DragonAPI.Instantiable.IO.PacketTarget;
 import Reika.DragonAPI.Libraries.ReikaPlayerAPI;
 import Reika.DragonAPI.Libraries.IO.ReikaPacketHelper;
@@ -104,7 +103,7 @@ public class ArtefactSpawner implements TickHandler {
 			int y = this.getY(ep.worldObj, x, z);
 			if (y > 0 && UnknownArtefactGenerator.canGenerateArtefactAt(ep.worldObj, x, y, z)) {
 				double dy = y-0.5;
-				artefacts.add(new SpawnedArtefact(dx, dy, dz, ep, life));
+				artefacts.add(new SpawnedArtefact(x, MathHelper.floor_double(dy), y, ep, life));
 			}
 		}
 	}
@@ -139,7 +138,7 @@ public class ArtefactSpawner implements TickHandler {
 			Iterator<SpawnedArtefact> it = artefacts.iterator();
 			while (it.hasNext()) {
 				SpawnedArtefact a = it.next();
-				Coordinate c = a.position.getCoordinate();
+				Coordinate c = a.position;
 				if (c.equals(x, y-1, z)) {
 					it.remove(); //remove if found
 					return true;
@@ -205,8 +204,8 @@ public class ArtefactSpawner implements TickHandler {
 	}
 
 	@SideOnly(Side.CLIENT)
-	public void updateShader(World world) {
-		if (this.isShaderActive(world)) {
+	public void updateShader(World world, EntityPlayer ep) {
+		if (world != null && ep != null && this.isShaderActive(world, ep)) {
 			ChromaShaders.UAZONE.refresh();
 			ChromaShaders.UAZONE.rampUpIntensity(0.008F, 1.005F);
 			ChromaShaders.UAZONE.lingerTime = 0;
@@ -219,30 +218,31 @@ public class ArtefactSpawner implements TickHandler {
 		}
 	}
 
-	public boolean isShaderActive(World world) {
-		return lastShaderTime >= 0 && world.getTotalWorldTime()-lastShaderTime <= 10;
+	@SideOnly(Side.CLIENT)
+	public boolean isShaderActive(World world, EntityPlayer ep) {
+		return lastShaderTime >= 0 && world.getTotalWorldTime()-lastShaderTime <= 10 && ep.posY-world.getHeightValue(MathHelper.floor_double(ep.posX), MathHelper.floor_double(ep.posZ)) < 64;
 	}
 
 	public static class SpawnedArtefact {
 
-		private final DecimalPosition position;
+		private final Coordinate position;
 		private final UUID spawnedByPlayer;
 		private final int maxLife;
 
 		private int age;
 
-		private SpawnedArtefact(double x, double y, double z, EntityPlayer ep) {
+		private SpawnedArtefact(int x, int y, int z, EntityPlayer ep) {
 			this(x, y, z, ep, Integer.MAX_VALUE);
 		}
 
-		private SpawnedArtefact(double x, double y, double z, EntityPlayer ep, int l) {
-			position = new DecimalPosition(x, y, z);
+		private SpawnedArtefact(int x, int y, int z, EntityPlayer ep, int l) {
+			position = new Coordinate(x, y, z);
 			spawnedByPlayer = ep.getUniqueID();
 			maxLife = l;
 		}
 
 		private boolean tick(EntityPlayerMP ep) {
-			ReikaPacketHelper.sendPositionPacket(ChromatiCraft.packetChannel, ChromaPackets.UAFX.ordinal(), ep.worldObj, position.xCoord, position.yCoord, position.zCoord, new PacketTarget.PlayerTarget(ep));
+			ReikaPacketHelper.sendDataPacket(ChromatiCraft.packetChannel, ChromaPackets.UAFX.ordinal(), ep.worldObj, position.xCoord, position.yCoord, position.zCoord, new PacketTarget.PlayerTarget(ep), 1, 0);
 			age++;
 			return age >= maxLife || (ep.getUniqueID().equals(spawnedByPlayer) && ep.getDistanceSq(position.xCoord, position.yCoord, position.zCoord) >= DESPAWN_DISTANCE*DESPAWN_DISTANCE);
 		}
