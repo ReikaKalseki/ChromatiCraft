@@ -35,6 +35,7 @@ public class WaterPath {
 	final LinkedList<Point> solution = new LinkedList();
 
 	final HashSet<ForgeDirection>[][] lockSides;
+	final int[][] solutionIndices;
 
 	public WaterPath(int sx, int sz, int ex, int ez, int size, boolean centered) {
 		startLoc = new Point(sx, sz);
@@ -42,9 +43,11 @@ public class WaterPath {
 		centerOffset = centered ? size : 0;
 		totalGridSize = centered ? size*2+1 : size;
 		lockSides = new HashSet[totalGridSize][totalGridSize];
-		for (int i = 0; i < lockSides.length; i++) {
-			for (int k = 0; k < lockSides[i].length; k++) {
+		solutionIndices = new int[totalGridSize][totalGridSize];
+		for (int i = 0; i < totalGridSize; i++) {
+			for (int k = 0; k < totalGridSize; k++) {
 				lockSides[i][k] = new HashSet();
+				solutionIndices[i][k] = -1;
 			}
 		}
 		visitedCells.add(startLoc);
@@ -73,7 +76,11 @@ public class WaterPath {
 		for (int i = 0; i < li.size()-1; i++) {
 			Point p1 = li.get(i);
 			Point p2 = li.get(i+1);
-			this.stepTo(p1, p2);
+			ForgeDirection dir = ReikaDirectionHelper.getDirectionBetween(p1, p2);
+			lockSides[p1.x+centerOffset][p1.y+centerOffset].add(dir);
+			lockSides[p2.x+centerOffset][p2.y+centerOffset].add(dir.getOpposite());
+			solutionIndices[p1.x+centerOffset][p1.y+centerOffset] = i;
+			solutionIndices[p2.x+centerOffset][p2.y+centerOffset] = i+1;
 		}
 		solution.addAll(li);
 	}
@@ -122,23 +129,13 @@ public class WaterPath {
 
 	private boolean canStepTo(Point from, ForgeDirection dir, int dist, boolean allowRevisit) {
 		Point to = new Point(from.x+dir.offsetX*dist, from.y+dir.offsetZ*dist);
-		return to.x >= 0 && to.x < totalGridSize && to.y >= 0 && to.y < totalGridSize && (allowRevisit || !visitedCells.contains(to));
+		return to.x >= -centerOffset && to.x < totalGridSize-centerOffset && to.y >= -centerOffset && to.y < totalGridSize-centerOffset && (allowRevisit || !visitedCells.contains(to));
 	}
 
 	private Point stepTo(Point from, ForgeDirection dir) {
 		Point to = new Point(from.x+dir.offsetX, from.y+dir.offsetZ);
 		visitedCells.add(to);
 		return to;
-	}
-
-	private void stepTo(Point from, Point to) {
-		ForgeDirection dir = ReikaDirectionHelper.getDirectionBetween(from, to);
-		int idx1a = from.x+centerOffset;
-		int idx1b = from.y+centerOffset;
-		int idx2a = to.x+centerOffset;
-		int idx2b = to.y+centerOffset;
-		lockSides[idx1a][idx1b].add(dir);
-		lockSides[idx2a][idx2b].add(dir.getOpposite());
 	}
 
 	public LinkedList<Point> getSolution() {
@@ -160,6 +157,10 @@ public class WaterPath {
 
 	public Set<ForgeDirection> getConnections(int x, int y) {
 		return Collections.unmodifiableSet(lockSides[x][y]);
+	}
+
+	public int getIndex(int x, int y) {
+		return solutionIndices[x][y];
 	}
 
 }

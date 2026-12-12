@@ -20,7 +20,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Random;
-import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.lwjgl.opengl.GL11;
@@ -687,6 +686,9 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		private final Tile[][] currentGrid = new Tile[SIZE][SIZE];
 		private final ArrayList<Tile> allTiles = new ArrayList();
 
+		private int lengthA;
+		private int lengthB;
+
 		public void generate(double f) {
 			allTiles.clear();
 			difficultyFactor = f;
@@ -694,6 +696,8 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			WaterPath pathB = new WaterPath(START_COL, START_ROW, END_COL, END_ROW, SIZE, false);
 			pathA.genPath(rand, f);
 			pathB.genPath(rand, f);
+			lengthA = pathA.getSolution().size();
+			lengthB = pathB.getSolution().size();
 			for (int k = 0; k < SIZE; k++) {
 				for (int i = 0; i < SIZE; i++) {
 					ArrayList<ForgeDirection> s1 = new ArrayList(pathA.getConnections(i, k));
@@ -706,12 +710,14 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 						s1.add(ForgeDirection.EAST);
 						s2.add(ForgeDirection.EAST);
 					}
-					Tile t = new Tile(i, k, s1, s2);
+					Tile t = new Tile(i, k, pathA.getIndex(i, k), pathB.getIndex(i, k), s1, s2);
 					solution[i][k] = t;
 					allTiles.add(t);
 				}
 			}
 			Collections.shuffle(allTiles);
+			for (int i = 0; i < allTiles.size(); i++)
+				allTiles.get(i).sortIndex = i;
 		}
 
 		public Tile putTile(Tile t, int i, int k) {
@@ -747,12 +753,16 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		}
 
 		public void removeTile(Tile t) {
-			-
+			currentGrid[t.currentPositionX][t.currentPositionZ] = null;
+			t.currentPositionX = -1;
+			t.currentPositionZ = -1;
 			this.updateContent();
 		}
 
 		public void placeTile(Tile t, int x, int z) {
-			-
+			t.currentPositionX = x;
+			t.currentPositionZ = z;
+			currentGrid[x][z] = t;
 			this.updateContent();
 		}
 
@@ -762,11 +772,19 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		}
 
 		public List<Tile> getUnusedTiles() {
-			return allTiles.stream().filter(t -> t.currentPositionX < 0 || t.currentPositionZ < 0).collect(Collectors.toList());
+			return allTiles;//.stream().filter(t -> t.currentPositionX < 0 || t.currentPositionZ < 0).collect(Collectors.toList());
 		}
 
 		public List<Tile> getTiles() {
 			return Collections.unmodifiableList(allTiles);
+		}
+
+		public int getLengthA() {
+			return lengthA;
+		}
+
+		public int getLengthB() {
+			return lengthB;
 		}
 
 		public NBTTagCompound writeToNBT() {
@@ -777,6 +795,8 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			}
 			tag.setTag("list", li);
 			tag.setDouble("difficulty", difficultyFactor);
+			tag.setInteger("len1", lengthA);
+			tag.setInteger("len2", lengthB);
 			return tag;
 		}
 
@@ -794,13 +814,15 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 				//t.id = UUID.fromString(inner.getString("uid"));
 				allTiles.add(t);
 				solution[t.tileTargetX][t.tileTargetZ] = t;
+				t.sortIndex = inner.getInteger("sort");
 				if (t.currentPositionX >= 0 && t.currentPositionZ >= 0)
 					currentGrid[t.currentPositionX][t.currentPositionZ] = t;
 			}
+			lengthA = tag.getInteger("len1");
+			lengthB = tag.getInteger("len2");
 			if (allTiles.isEmpty())
 				this.generate(tag.getDouble("difficulty"));
-			else
-				Collections.shuffle(allTiles);
+			Collections.sort(allTiles, (t1, t2) -> Integer.compare(t1.sortIndex, t2.sortIndex));
 		}
 
 		private Tile tileFromNBT(NBTTagCompound tag) {
@@ -814,33 +836,36 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			for (int i = 0; i < arr2.length; i++) {
 				arr2[i] = ForgeDirection.VALID_DIRECTIONS[((NBTTagInt)li2.tagList.get(i)).func_150287_d()];
 			}
-			return new Tile(tag.getInteger("x"), tag.getInteger("z"), arr1, arr2);
+			return new Tile(tag.getInteger("x"), tag.getInteger("z"), tag.getInteger("idx1"), tag.getInteger("idx2"), arr1, arr2);
 		}
 
 		public class Tile {
-
-			//private UUID id = UUID.randomUUID();
 
 			private final ForgeDirection[] connectionsA;
 			private final ForgeDirection[] connectionsB;
 
 			private final int tileTargetX;
 			private final int tileTargetZ;
-			private final int targetIndex;
+
+			private final int targetIndex1;
+			private final int targetIndex2;
 
 			private int currentPositionX = -1;
 			private int currentPositionZ = -1;
 
-			private Tile(int x, int z, int idx, ForgeDirection[] s1, ForgeDirection[] s2) {
+			private int sortIndex;
+
+			private Tile(int x, int z, int idx1, int idx2, ForgeDirection[] s1, ForgeDirection[] s2) {
 				tileTargetX = x;
 				tileTargetZ = z;
-				targetIndex = idx;
+				targetIndex1 = idx1;
+				targetIndex2 = idx2;
 				connectionsA = s1;
 				connectionsB = s2;
 			}
 
-			private Tile(int x, int z, int idx, Collection<ForgeDirection> s1, Collection<ForgeDirection> s2) {
-				this(x, z, idx, s1.toArray(new ForgeDirection[s1.size()]), s2.toArray(new ForgeDirection[s2.size()]));
+			private Tile(int x, int z, int idx1, int idx2, Collection<ForgeDirection> s1, Collection<ForgeDirection> s2) {
+				this(x, z, idx1, idx2, s1.toArray(new ForgeDirection[s1.size()]), s2.toArray(new ForgeDirection[s2.size()]));
 			}
 
 			@Override
@@ -869,6 +894,8 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 				NBTTagCompound tag = new NBTTagCompound();
 				tag.setInteger("x", tileTargetX);
 				tag.setInteger("z", tileTargetZ);
+				tag.setInteger("idx1", targetIndex1);
+				tag.setInteger("idx2", targetIndex2);
 				NBTTagList li1 = new NBTTagList();
 				NBTTagList li2 = new NBTTagList();
 				for (int i = 0; i < connectionsA.length; i++) {
@@ -879,33 +906,39 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 				}
 				tag.setTag("ca", li1);
 				tag.setTag("cb", li2);
+				tag.setInteger("sort", sortIndex);
 				//tag.setString("uid", id.toString());
 				return tag;
 			}
 
 			@SideOnly(Side.CLIENT)
-			public float getFlowProgress(TileEntityAutoEnchanter te) {
+			public float[] getFlowProgress(TileEntityAutoEnchanter te, int len1, int len2) {
 				int res = 500;
 				float puzzleFrac = 0.8F;
 				int pct5 = te.getProgressScaled(res);
 				float thresh = puzzleFrac*res;
 				if (pct5 > thresh)
-					return 1;
+					return new float[] {1, 1};
+				return new float[] {this.getFractionalFlowProgress(pct5, thresh, len1, false), this.getFractionalFlowProgress(pct5, thresh, len2, true)};
+			}
+
+			private float getFractionalFlowProgress(int pct5, float thresh, int len, boolean second) {
 				float perTile = thresh/EnchantmentPuzzle.TILE_COUNT;
 				int tileIndex = (int)((pct5/thresh)*EnchantmentPuzzle.TILE_COUNT);
-				if (tileIndex > targetIndex)
+				int idx = second ? targetIndex2 : targetIndex1;
+				if (tileIndex > idx)
 					return 1;
-				else if (tileIndex < targetIndex)
+				else if (tileIndex < idx)
 					return 0;
 				else
-					return MathHelper.clamp_float((pct5-perTile*targetIndex)/perTile, 0, 1);
+					return MathHelper.clamp_float((pct5-perTile*idx)/perTile, 0, 1);
 			}
 
 			@SideOnly(Side.CLIENT)
-			public void render(double x, double y, double size, float flowFraction) {
+			public void render(double x, double y, double size, float flowFractionA, float flowFractionB) {
 				ReikaGuiAPI.instance.drawRect(x, y, size, size, 0x141414, false);
-				this.drawSections(x, y, size, flowFraction, true, connectionsB);
-				this.drawSections(x, y, size, flowFraction, false, connectionsA);
+				this.drawSections(x, y, size, flowFractionB, true, connectionsB);
+				this.drawSections(x, y, size, flowFractionA, false, connectionsA);
 			}
 
 			@SideOnly(Side.CLIENT)
