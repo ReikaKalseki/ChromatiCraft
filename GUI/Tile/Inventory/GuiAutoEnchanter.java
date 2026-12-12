@@ -30,13 +30,17 @@ import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.ChromatiCraft.Base.GuiLetterSearchable;
 import Reika.ChromatiCraft.Container.ContainerAutoEnchanter;
 import Reika.ChromatiCraft.Registry.ChromaPackets;
+import Reika.ChromatiCraft.Registry.ChromaSounds;
 import Reika.ChromatiCraft.TileEntity.Processing.TileEntityAutoEnchanter;
 import Reika.ChromatiCraft.TileEntity.Processing.TileEntityAutoEnchanter.EnchantValidity;
 import Reika.ChromatiCraft.TileEntity.Processing.TileEntityAutoEnchanter.EnchantmentPuzzle;
+import Reika.ChromatiCraft.TileEntity.Processing.TileEntityAutoEnchanter.EnchantmentPuzzle.Tile;
+import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton.CustomSoundImagedGuiButton;
 import Reika.DragonAPI.Instantiable.IO.PacketTarget;
 import Reika.DragonAPI.Libraries.ReikaEnchantmentHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaPacketHelper;
+import Reika.DragonAPI.Libraries.IO.ReikaSoundHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaGLHelper.BlendMode;
 import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
 import Reika.DragonAPI.Libraries.Rendering.ReikaLiquidRenderer;
@@ -47,7 +51,13 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 
 	private static final ArrayList<Enchantment> validEnchants = new ArrayList();
 
+	private boolean isPuzzleOpened;
+
 	private EnchantmentPuzzle puzzle;
+	private Tile cursorTile;
+	private int progressZonePosition;
+	private static final int PROGRESS_POSITION_CLOSED = 0;
+	private static final int PROGRESS_POSITION_OPEN = 0;
 
 	static {
 		for (int i = 0; i < Enchantment.enchantmentsList.length; i++) {
@@ -69,6 +79,15 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 		ySize = 181;
 	}
 
+	private void togglePuzzle() {
+		isPuzzleOpened = !isPuzzleOpened;
+		if (cursorTile != null)
+			puzzle.removeTile(cursorTile);
+		cursorTile = null;
+		ReikaSoundHelper.playClientSound(ChromaSounds.WATERLOCK, player, 1, 1);
+		this.initGui();
+	}
+
 	@Override
 	public void initGui() {
 		super.initGui();
@@ -78,13 +97,18 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 		int dx = 122;
 		int dy = 33;
 		int w = 4;
-		;//buttonList.add(new CustomSoundGuiButton(0, j+dx-w, k+dy-13, 20, 20, "-", this));
-		if (ench.isCompatible(this.getActive()) == EnchantValidity.VALID)
-			;//buttonList.add(new CustomSoundGuiButton(1, j+dx+20+w, k+dy-13, 20, 20, "+", this));
-		else
-			;//buttonList.add(new CustomSoundGuiButton(1, j+dx+20+w, k+dy-13, 20, 20, "x", this).disable());
+		if (isPuzzleOpened) {
 
-		//buttonList.add(new CustomSoundGuiButton(10, j+dx-w, k+dy+20+5-13, 48, 20, "Reset", this));
+		}
+		else {
+			buttonList.add(new CustomSoundGuiButton(0, j+dx-w, k+dy-13, 20, 20, "-", this));
+			if (ench.isCompatible(this.getActive()) == EnchantValidity.VALID)
+				buttonList.add(new CustomSoundGuiButton(1, j+dx+20+w, k+dy-13, 20, 20, "+", this));
+			else
+				buttonList.add(new CustomSoundGuiButton(1, j+dx+20+w, k+dy-13, 20, 20, "x", this).disable());
+
+			buttonList.add(new CustomSoundGuiButton(10, j+dx-w, k+dy+20+5-13, 48, 20, "Reset", this));
+		}
 
 		buttonList.add(new CustomSoundImagedGuiButton(2, j+16, k+72, 7, 14, 200, 200, this.getFullTexturePath(), ChromatiCraft.class, this));
 		buttonList.add(new CustomSoundImagedGuiButton(3, j+154, k+72, 7, 14, 200, 200, this.getFullTexturePath(), ChromatiCraft.class, this));
@@ -152,6 +176,7 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 		int j = (width - xSize) / 2;
 		int k = (height - ySize) / 2;
 
+		GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
 		GL11.glDisable(GL11.GL_BLEND);
 		BlendMode.DEFAULT.apply();
 
@@ -163,6 +188,13 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 			GL11.glColor3f(1, 1, 1);
 			int h = 54 * level / ench.getCapacity();
 			this.drawTexturedModelRectFromIcon(35, 68-h, ico, 16, h);
+		}
+
+		if (isPuzzleOpened) {
+			progressZonePosition = Math.min(progressZonePosition+1, PROGRESS_POSITION_OPEN);
+		}
+		else {
+			progressZonePosition = Math.max(progressZonePosition-1, PROGRESS_POSITION_CLOSED);
 		}
 
 		int amt = ench.getConsumedChroma();
@@ -191,7 +223,9 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 		GL11.glEnable(GL11.GL_BLEND);
 
 		this.drawSearch();
+		GL11.glPopAttrib();
 
+		GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
 		int gx = 61;
 		int gz = 14;
 		int sz = 8;
@@ -202,9 +236,13 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 				EnchantmentPuzzle.Tile t = puzzle.getCurrentTile(x, z);
 				api.drawRect(dx, dz, sz, sz, 0x141414, false);
 				if (t != null)
-					t.render(dx, dz, sz, 0);
+					t.render(dx, dz, sz, t.getFlowProgress(ench));
 			}
 		}
+		for (EnchantmentPuzzle.Tile t : puzzle.getUnusedTiles()) {
+			t.render(x, y, sz, 0);
+		}
+		GL11.glPopAttrib();
 	}
 
 	@Override

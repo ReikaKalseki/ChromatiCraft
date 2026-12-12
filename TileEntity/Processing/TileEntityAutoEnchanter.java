@@ -41,6 +41,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagInt;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.IIcon;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -58,22 +59,27 @@ import Reika.ChromatiCraft.Base.ItemChromaTool;
 import Reika.ChromatiCraft.Base.TileEntity.FluidReceiverInventoryBase;
 import Reika.ChromatiCraft.Registry.ChromaEnchants;
 import Reika.ChromatiCraft.Registry.ChromaItems;
+import Reika.ChromatiCraft.Registry.ChromaPackets;
 import Reika.ChromatiCraft.Registry.ChromaSounds;
 import Reika.ChromatiCraft.Registry.ChromaTiles;
 import Reika.ChromatiCraft.World.Dimension.Structure.Water.WaterPath;
 import Reika.DragonAPI.ModList;
 import Reika.DragonAPI.Instantiable.StepTimer;
+import Reika.DragonAPI.Instantiable.IO.PacketTarget;
 import Reika.DragonAPI.Libraries.ReikaDirectionHelper;
 import Reika.DragonAPI.Libraries.ReikaEnchantmentHelper;
 import Reika.DragonAPI.Libraries.ReikaNBTHelper.NBTTypes;
 import Reika.DragonAPI.Libraries.ReikaRegistryHelper;
+import Reika.DragonAPI.Libraries.IO.ReikaPacketHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaRandomHelper;
 import Reika.DragonAPI.Libraries.MathSci.ReikaMathLibrary;
+import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
 import Reika.DragonAPI.ModInteract.ItemHandlers.InfusionEnchantmentHandler;
 import Reika.DragonAPI.ModInteract.ItemHandlers.ThaumItemHelper;
 import Reika.DragonAPI.ModInteract.ItemHandlers.TinkerToolHandler;
 
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.relauncher.Side;
@@ -669,6 +675,7 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		private static final Random rand = new Random();
 
 		public static final int SIZE = 6;
+		public static final int TILE_COUNT = SIZE*SIZE;
 
 		public static final int START_ROW = SIZE-1;
 		public static final int START_COL = 0;
@@ -739,6 +746,21 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			return solution[x][z];
 		}
 
+		public void removeTile(Tile t) {
+			-
+			this.updateContent();
+		}
+
+		public void placeTile(Tile t, int x, int z) {
+			-
+			this.updateContent();
+		}
+
+		private void updateContent() {
+			if (FMLCommonHandler.instance().getEffectiveSide() == Side.CLIENT)
+				ReikaPacketHelper.sendNBTPacket(ChromatiCraft.packetChannel, ChromaPackets.ENCHANTERPUZZLESYNC.ordinal(), this.writeToNBT(), PacketTarget.server);
+		}
+
 		public List<Tile> getUnusedTiles() {
 			return allTiles.stream().filter(t -> t.currentPositionX < 0 || t.currentPositionZ < 0).collect(Collectors.toList());
 		}
@@ -804,19 +826,21 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 
 			private final int tileTargetX;
 			private final int tileTargetZ;
+			private final int targetIndex;
 
 			private int currentPositionX = -1;
 			private int currentPositionZ = -1;
 
-			private Tile(int x, int z, ForgeDirection[] s1, ForgeDirection[] s2) {
+			private Tile(int x, int z, int idx, ForgeDirection[] s1, ForgeDirection[] s2) {
 				tileTargetX = x;
 				tileTargetZ = z;
+				targetIndex = idx;
 				connectionsA = s1;
 				connectionsB = s2;
 			}
 
-			private Tile(int x, int z, Collection<ForgeDirection> s1, Collection<ForgeDirection> s2) {
-				this(x, z, s1.toArray(new ForgeDirection[s1.size()]), s2.toArray(new ForgeDirection[s2.size()]));
+			private Tile(int x, int z, int idx, Collection<ForgeDirection> s1, Collection<ForgeDirection> s2) {
+				this(x, z, idx, s1.toArray(new ForgeDirection[s1.size()]), s2.toArray(new ForgeDirection[s2.size()]));
 			}
 
 			@Override
@@ -860,7 +884,26 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			}
 
 			@SideOnly(Side.CLIENT)
+			public float getFlowProgress(TileEntityAutoEnchanter te) {
+				int res = 500;
+				float puzzleFrac = 0.8F;
+				int pct5 = te.getProgressScaled(res);
+				float thresh = puzzleFrac*res;
+				if (pct5 > thresh)
+					return 1;
+				float perTile = thresh/EnchantmentPuzzle.TILE_COUNT;
+				int tileIndex = (int)((pct5/thresh)*EnchantmentPuzzle.TILE_COUNT);
+				if (tileIndex > targetIndex)
+					return 1;
+				else if (tileIndex < targetIndex)
+					return 0;
+				else
+					return MathHelper.clamp_float((pct5-perTile*targetIndex)/perTile, 0, 1);
+			}
+
+			@SideOnly(Side.CLIENT)
 			public void render(double x, double y, double size, float flowFraction) {
+				ReikaGuiAPI.instance.drawRect(x, y, size, size, 0x141414, false);
 				this.drawSections(x, y, size, flowFraction, true, connectionsB);
 				this.drawSections(x, y, size, flowFraction, false, connectionsA);
 			}
