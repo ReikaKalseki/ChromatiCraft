@@ -19,7 +19,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.lwjgl.opengl.GL11;
@@ -71,6 +73,7 @@ import Reika.DragonAPI.Libraries.ReikaNBTHelper.NBTTypes;
 import Reika.DragonAPI.Libraries.ReikaRegistryHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaPacketHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
+import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
 import Reika.DragonAPI.Libraries.Java.ReikaRandomHelper;
 import Reika.DragonAPI.Libraries.MathSci.ReikaMathLibrary;
 import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
@@ -666,7 +669,14 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 	}
 
 	private double computePuzzleDifficulty() {
-		return 1;
+		float ret = 0;
+		for (Enchantment e : selected.keySet()) {
+			float level = selected.get(e);
+			if (inv[1] != null)
+				level = Math.max(0.4F, level-0.8F*ReikaEnchantmentHelper.getEnchantmentLevel(e, inv[1]));
+			float f = 0.4F*level/this.getMaxEnchantmentLevel(e)*this.getCostFactor(e);
+		}
+		return ret;
 	}
 
 	public static class EnchantmentPuzzle {
@@ -690,6 +700,7 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		private int lengthB;
 
 		public void generate(double f) {
+			ReikaJavaLibrary.pConsole("Generating a puzzle of "+(100*f)+"% difficulty level");
 			allTiles.clear();
 			difficultyFactor = f;
 			WaterPath pathA = new WaterPath(START_COL, START_ROW, END_COL, END_ROW, SIZE, false);
@@ -700,6 +711,7 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			lengthB = pathB.getSolution().size();
 			for (int k = 0; k < SIZE; k++) {
 				for (int i = 0; i < SIZE; i++) {
+					currentGrid[i][k] = null;
 					ArrayList<ForgeDirection> s1 = new ArrayList(pathA.getConnections(i, k));
 					ArrayList<ForgeDirection> s2 = new ArrayList(pathB.getConnections(i, k));
 					if (i == START_COL && k == START_ROW) {
@@ -737,7 +749,9 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		public boolean validate() {
 			for (int i = 0; i < SIZE; i++) {
 				for (int k = 0; k < SIZE; k++) {
-					if (solution[i][k].equals(currentGrid[i][k]))
+					Tile expected = solution[i][k];
+					Tile at = currentGrid[i][k];
+					if (!Objects.equals(expected, at) && !(expected.connectionsA.length == 0 && expected.connectionsB.length == 0 && at == null))
 						return false;
 				}
 			}
@@ -752,27 +766,34 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			return solution[x][z];
 		}
 
-		public void removeTile(Tile t) {
+		public void removeTile(TileEntityAutoEnchanter te, Tile t) {
+			;//no causes all to collide t = allTiles.get(allTiles.indexOf(t)); //find real tile
 			currentGrid[t.currentPositionX][t.currentPositionZ] = null;
 			t.currentPositionX = -1;
 			t.currentPositionZ = -1;
-			this.updateContent();
+			this.updateContent(te);
 		}
 
-		public void placeTile(Tile t, int x, int z) {
+		public void placeTile(TileEntityAutoEnchanter te, Tile t, int x, int z) {
+			;//no causes all to collide t = allTiles.get(allTiles.indexOf(t)); //find real tile
 			t.currentPositionX = x;
 			t.currentPositionZ = z;
 			currentGrid[x][z] = t;
-			this.updateContent();
+			this.updateContent(te);
 		}
 
-		private void updateContent() {
-			if (FMLCommonHandler.instance().getEffectiveSide() == Side.CLIENT)
-				ReikaPacketHelper.sendNBTPacket(ChromatiCraft.packetChannel, ChromaPackets.ENCHANTERPUZZLESYNC.ordinal(), this.writeToNBT(), PacketTarget.server);
+		private void updateContent(TileEntityAutoEnchanter te) {
+			if (FMLCommonHandler.instance().getEffectiveSide() == Side.CLIENT) {
+				NBTTagCompound nbt = this.writeToNBT();
+				nbt.setInteger("tileX", te.xCoord);
+				nbt.setInteger("tileY", te.yCoord);
+				nbt.setInteger("tileZ", te.zCoord);
+				ReikaPacketHelper.sendNBTPacket(ChromatiCraft.packetChannel, ChromaPackets.ENCHANTERPUZZLESYNC.ordinal(), nbt, PacketTarget.server);
+			}
 		}
 
 		public List<Tile> getUnusedTiles() {
-			return allTiles;//.stream().filter(t -> t.currentPositionX < 0 || t.currentPositionZ < 0).collect(Collectors.toList());
+			return allTiles.stream().filter(t -> t.currentPositionX < 0 || t.currentPositionZ < 0).collect(Collectors.toCollection(ArrayList::new));
 		}
 
 		public List<Tile> getTiles() {
@@ -836,7 +857,10 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			for (int i = 0; i < arr2.length; i++) {
 				arr2[i] = ForgeDirection.VALID_DIRECTIONS[((NBTTagInt)li2.tagList.get(i)).func_150287_d()];
 			}
-			return new Tile(tag.getInteger("x"), tag.getInteger("z"), tag.getInteger("idx1"), tag.getInteger("idx2"), arr1, arr2);
+			Tile t = new Tile(tag.getInteger("x"), tag.getInteger("z"), tag.getInteger("idx1"), tag.getInteger("idx2"), arr1, arr2);
+			t.currentPositionX = tag.getInteger("curX");
+			t.currentPositionZ = tag.getInteger("curZ");
+			return t;
 		}
 
 		public class Tile {
@@ -879,7 +903,7 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 
 			@Override
 			public String toString() {
-				return String.format("%d,%d: %s, %s", tileTargetX, tileTargetZ, Arrays.toString(connectionsA), Arrays.toString(connectionsB));
+				return String.format("%d,%d [@%d,%d]: %s, %s", tileTargetX, tileTargetZ, currentPositionX, currentPositionZ, Arrays.toString(connectionsA), Arrays.toString(connectionsB));
 			}
 
 			public boolean matchConnections(ForgeDirection[] d1, ForgeDirection[] d2) {
@@ -894,6 +918,8 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 				NBTTagCompound tag = new NBTTagCompound();
 				tag.setInteger("x", tileTargetX);
 				tag.setInteger("z", tileTargetZ);
+				tag.setInteger("curX", currentPositionX);
+				tag.setInteger("curZ", currentPositionZ);
 				tag.setInteger("idx1", targetIndex1);
 				tag.setInteger("idx2", targetIndex2);
 				NBTTagList li1 = new NBTTagList();

@@ -60,16 +60,16 @@ public class WaterPath {
 		while (flag) {
 			flag = false;
 			ArrayList<Integer> indicesToTry = ReikaJavaLibrary.makeIntListFromArray(ReikaArrayHelper.getLinearArray(li.size()-1)); //-1 since cannot do from last point
-			while (!indicesToTry.isEmpty() && !flag) {
+			while (!indicesToTry.isEmpty() && !flag && rand.nextDouble() < factor) {
 				int idx = indicesToTry.remove(rand.nextInt(indicesToTry.size()));
 				Point p1 = li.get(idx);
 				Point p2 = li.get(idx+1);
 				ForgeDirection dir = ReikaDirectionHelper.getDirectionBetween(p1, p2);
 				dir = ReikaDirectionHelper.getLeftBy90(dir);
-				flag = this.tryExtendPath(p1, p2, idx, li, dir);
+				flag = this.tryExtendPath(rand, factor, p1, p2, idx, li, dir);
 				if (!flag) {
 					dir = dir.getOpposite();
-					flag = this.tryExtendPath(p1, p2, idx, li, dir);
+					flag = this.tryExtendPath(rand, factor, p1, p2, idx, li, dir);
 				}
 			}
 		}
@@ -85,8 +85,8 @@ public class WaterPath {
 		solution.addAll(li);
 	}
 
-	private boolean tryExtendPath(Point p1, Point p2, int idx, ArrayList<Point> li, ForgeDirection dir) {
-		if (this.canStepTo(p1, dir, 1, false) && this.canStepTo(p2, dir, 1, false)) {
+	private boolean tryExtendPath(Random rand, double factor, Point p1, Point p2, int idx, ArrayList<Point> li, ForgeDirection dir) {
+		if (this.canStepTo(p1, dir, 1, false) && this.canStepTo(p2, dir, 1, false) && rand.nextDouble() < factor) {
 			int dist = 0;
 			boolean flag2 = true;
 			while (flag2) {

@@ -359,6 +359,10 @@ public class ChromatiPackets implements PacketHandler {
 					break;
 				}
 				case ENCHANTERPUZZLESYNC: {
+					x = NBT.getInteger("tileX");
+					y = NBT.getInteger("tileY");
+					z = NBT.getInteger("tileZ");
+					tile = world.getTileEntity(x, y, z);
 					TileEntityAutoEnchanter ench = (TileEntityAutoEnchanter)tile;
 					ench.updatePuzzle(NBT);
 					break;
@@ -1295,7 +1299,13 @@ public class ChromatiPackets implements PacketHandler {
 			}
 		}
 		catch (NullPointerException e) {
-			ChromatiCraft.logger.logError("TileEntity at "+x+", "+y+", "+z+" was deleted before its packet "+pack+" could be received!");
+			if (tile == null) {
+				ChromatiCraft.logger.logError("TileEntity at "+x+", "+y+", "+z+" was deleted before its packet "+pack+" could be received!");
+			}
+			else {
+				ChromatiCraft.logger.logError(e.toString());
+				e.printStackTrace();
+			}
 		}
 		catch (Exception e) {
 			e.printStackTrace();

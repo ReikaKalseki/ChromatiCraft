@@ -39,12 +39,10 @@ import Reika.ChromatiCraft.TileEntity.Processing.TileEntityAutoEnchanter.Enchant
 import Reika.DragonAPI.Instantiable.Data.Maps.RegionMap;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton.CustomSoundImagedGuiButton;
-import Reika.DragonAPI.Instantiable.IO.PacketTarget;
 import Reika.DragonAPI.Libraries.ReikaEnchantmentHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaPacketHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaSoundHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaGLHelper.BlendMode;
-import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
 import Reika.DragonAPI.Libraries.Rendering.ReikaLiquidRenderer;
 
 public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
@@ -90,7 +88,7 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 		lastFlip = tick;
 		isPuzzleOpened = !isPuzzleOpened;
 		if (cursorTile != null)
-			puzzle.removeTile(cursorTile);
+			puzzle.removeTile(ench, cursorTile);
 		cursorTile = null;
 		ReikaSoundHelper.playClientSound(ChromaSounds.WATERLOCK, player, 1, 1);
 		this.initGui();
@@ -158,10 +156,6 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 				break;
 		}
 		this.initGui();
-	}
-
-	private void sendPuzzle() {
-		ReikaPacketHelper.sendNBTPacket(ChromatiCraft.packetChannel, ChromaPackets.ENCHANTERPUZZLESYNC.ordinal(), puzzle.writeToNBT(), PacketTarget.server);
 	}
 
 	private Function<Enchantment, Boolean> getFilter(boolean newType, boolean skipInvalid) {
@@ -240,6 +234,9 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 		GL11.glLineWidth(w);
 		GL11.glEnable(GL11.GL_BLEND);
 		if (isPuzzleOpened) {
+			int mx = api.getMouseRealX()-j;
+			int my = api.getMouseRealY()-k;
+
 			int gx = 61;
 			int gz = 14;
 			int sz = 8;
@@ -256,17 +253,29 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 					}
 				}
 			}
+
+			if (mx >= gx && mx < gx+EnchantmentPuzzle.SIZE*sz && my >= gz && my < gz+EnchantmentPuzzle.SIZE*sz) {
+				int dx = (mx-gx)/sz;
+				int dz = (my-gz)/sz;
+				api.drawRectFrame(dx*sz+gx, dz*sz+gz, sz, sz, 0x7fffffff);
+				//ReikaJavaLibrary.pConsole(puzzle.getExpectedTile(clickedX, clickedZ).writeToNBT());
+			}
+
 			List<EnchantmentPuzzle.Tile> li = puzzle.getUnusedTiles();
-			for (int i = 0; i < Math.min(li.size(), TILES_PER_ROW); i++) {
+			for (int i = 0; i < Math.min(li.size()-tileRowOffset, TILES_PER_ROW); i++) {
 				Tile t = li.get(i+tileRowOffset);
 				int x = 24+i*(sz+4);
 				int y = 75;
 				t.render(x, y, sz, 0, 0);
 				tileLocations.addRegionByWH(x, y, sz, sz, t);
+				api.drawRectFrame(x-1, y-1, sz+2, sz+2, 0x7f | (t == cursorTile ? 0x00ff00 : 0xffff00));
 			}
 
 			if (cursorTile != null) {
-				cursorTile.render(api.getMouseRealX(), api.getMouseRealY(), sz, 0, 0);
+				int x = mx+sz/2;
+				int y = my+sz/2;
+				cursorTile.render(x, y, sz, 0, 0);
+				api.drawRectFrame(x-1, y-1, sz+2, sz+2, 0x7f00ff00);
 			}
 		}
 		else {
@@ -287,15 +296,21 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 	protected void mouseClicked(int x, int y, int b) {
 		super.mouseClicked(x, y, b);
 
+		int j = (width - xSize) / 2;
+		int k = (height - ySize) / 2;
+
+		x -= j;
+		y -= k;
+
 		int clickedX = -1;
 		int clickedZ = -1;
 		int gx = 61;
 		int gz = 14;
 		int sz = 8;
-		if (x >= gx && x <= gx+EnchantmentPuzzle.SIZE*sz && y >= gz && y <= gz+EnchantmentPuzzle.SIZE*sz) {
+		if (x >= gx && x < gx+EnchantmentPuzzle.SIZE*sz && y >= gz && y < gz+EnchantmentPuzzle.SIZE*sz) {
 			clickedX = (x-gx)/sz;
 			clickedZ = (y-gz)/sz;
-			ReikaJavaLibrary.pConsole(puzzle.getExpectedTile(clickedX, clickedZ).writeToNBT());
+			//ReikaJavaLibrary.pConsole(puzzle.getExpectedTile(clickedX, clickedZ).writeToNBT());
 		}
 
 		Tile clicked = tileLocations.getRegion(x, y);
@@ -305,8 +320,9 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 			}
 			else {
 				if (clickedX >= 0 && clickedZ >= 0) {
-					puzzle.placeTile(cursorTile, clickedX, clickedZ);
+					puzzle.placeTile(ench, cursorTile, clickedX, clickedZ);
 					cursorTile = null;
+					ReikaSoundHelper.playClientSound(ChromaSounds.GUICLICK, player, 1, 0.5F);
 				}
 				else {
 					ReikaSoundHelper.playClientSound(ChromaSounds.ERROR, player, 1, 1);
@@ -316,7 +332,11 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 		else {
 			cursorTile = clicked;
 			if (clicked != null && clickedX >= 0 && clickedZ >= 0) {
-				puzzle.removeTile(clicked);
+				puzzle.removeTile(ench, clicked);
+				ReikaSoundHelper.playClientSound(ChromaSounds.GUICLICK, player, 1, 2F);
+			}
+			else {
+				ReikaSoundHelper.playClientSound(ChromaSounds.GUICLICK, player, 1, 1);
 			}
 		}
 	}
@@ -329,6 +349,10 @@ public class GuiAutoEnchanter extends GuiLetterSearchable<Enchantment> {
 
 		int h = ench.getProgressScaled(46);
 		this.drawTexturedModalRect(j+66, k+21, 179, 3, h, 44);
+
+		if (!isPuzzleOpened) {
+			this.drawTexturedModalRect(j+59, k+12, 177, 101, 52, 52);
+		}
 	}
 
 	@Override
