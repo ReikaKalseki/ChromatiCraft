@@ -46,6 +46,8 @@ public class ContainerAutoEnchanter extends CoreContainer {
 		{
 			ICrafting icrafting = (ICrafting)crafters.get(i);
 			icrafting.sendProgressBarUpdate(this, 0, tile.progressTimer);
+			icrafting.sendProgressBarUpdate(this, 1, tile.progressTimerCap);
+			icrafting.sendProgressBarUpdate(this, 2, tile.chromaConsumption);
 		}
 
 		ReikaPacketHelper.sendTankSyncPacket(ChromatiCraft.packetChannel, tile, "tank");
@@ -54,9 +56,12 @@ public class ContainerAutoEnchanter extends CoreContainer {
 	@Override
 	public void updateProgressBar(int par1, int par2)
 	{
-		if (par1 == 0) {
+		if (par1 == 0)
 			tile.progressTimer = par2;
-		}
+		else if (par1 == 1)
+			tile.progressTimerCap = par2;
+		else if (par1 == 2)
+			tile.chromaConsumption = par2;
 	}
 
 	@Override

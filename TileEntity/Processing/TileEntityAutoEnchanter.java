@@ -19,12 +19,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Objects;
 import java.util.Random;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.lwjgl.opengl.GL11;
+
+import com.google.common.base.Strings;
 
 import net.minecraft.block.BlockEnchantmentTable;
 import net.minecraft.client.renderer.Tessellator;
@@ -73,9 +75,9 @@ import Reika.DragonAPI.Libraries.ReikaNBTHelper.NBTTypes;
 import Reika.DragonAPI.Libraries.ReikaRegistryHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaPacketHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
-import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
 import Reika.DragonAPI.Libraries.Java.ReikaRandomHelper;
 import Reika.DragonAPI.Libraries.MathSci.ReikaMathLibrary;
+import Reika.DragonAPI.Libraries.Rendering.ReikaColorAPI;
 import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
 import Reika.DragonAPI.ModInteract.ItemHandlers.InfusionEnchantmentHandler;
 import Reika.DragonAPI.ModInteract.ItemHandlers.ThaumItemHelper;
@@ -96,6 +98,8 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 	private static final HashMap<Enchantment, Integer> boostedLevels = new HashMap();
 	private static final HashSet<Enchantment> blacklist = new HashSet();
 	private static final HashSet<ImmutablePair<Enchantment, Enchantment>> allowedPairs = new HashSet();
+
+	public static final double CHANNEL_PROGRESS_FRACTION = 0.667;
 
 	static {
 		tiers.put(Enchantment.baneOfArthropods, EnchantmentTier.WORTHLESS);
@@ -145,6 +149,8 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 
 	private StepTimer progress = new StepTimer(40);
 	public int progressTimer;
+	public int progressTimerCap;
+	public int chromaConsumption;
 	private EnchantmentPuzzle puzzle;
 	private boolean canWork;
 
@@ -171,11 +177,14 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		else {
 			progress.reset();
 		}
-		progressTimer = progress.getTick();
+		if (!world.isRemote) {
+			progressTimer = progress.getTick();
+			progressTimerCap = progress.getCap();
+		}
 	}
 
 	public int getProgressScaled(int a) {
-		return a*progressTimer / progress.getCap();
+		return progressTimerCap <= 0 ? 0 : a*progressTimer / progressTimerCap;
 	}
 
 	private boolean canProgress() {
@@ -183,7 +192,7 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 	}
 
 	private boolean hasSufficientChroma() {
-		return this.getChromaLevel() >= this.getConsumedChroma();
+		return this.getChromaLevel() >= chromaConsumption;
 	}
 
 	private boolean enchanting() {
@@ -365,24 +374,12 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			inv[1].damageItem(dmg, this.getPlacer());
 		}
 		ReikaEnchantmentHelper.applyEnchantments(inv[0], selected);
-		tank.removeLiquid(this.getConsumedChroma());
+		tank.removeLiquid(chromaConsumption);
 		this.syncAllData(true);
 	}
 
-	public int getConsumedChroma() {
-		int total = 0;
-		for (Enchantment e : selected.keySet()) {
-			float level = selected.get(e);
-			if (inv[1] != null)
-				level = Math.max(0.25F, level-0.8F*ReikaEnchantmentHelper.getEnchantmentLevel(e, inv[1]));
-			float add = level*CHROMA_PER_LEVEL_BASE*this.getCostFactor(e);
-			if (this.isAssisted())
-				add /= Math.min(2.5F, 1+this.getAssistPower());
-			add = Math.max(add, 50*level);
-			add = ReikaMathLibrary.roundToNearestX(100, Math.round(add));
-			total += (int)add;
-		}
-		return total;
+	private int getConsumedChroma() {
+		return 0;
 	}
 
 	private float getCostFactor(Enchantment e) {
@@ -408,8 +405,6 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 	}
 
 	private void onEnchantChanged(Enchantment e) {
-		progress.reset();
-		progressTimer = 0;
 	}
 
 	public static int getMaxEnchantmentLevel(Enchantment e) {
@@ -530,11 +525,10 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 	}
 
 	public void validatePuzzle(boolean sound) {
-		boolean valid = puzzle.validate();
-		canWork = valid;
-		if (valid && sound) {
+		puzzle.recomputePath();
+		canWork = puzzle.isComplete();
+		if (canWork && sound)
 			ChromaSounds.CAST.playSoundAtBlock(this);
-		}
 	}
 
 	@Override
@@ -656,14 +650,22 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 
 	@Override
 	protected void onSetSlot(int slot, ItemStack is) {
-		this.updatePuzzle();
+		if (slot == 1)
+			this.updatePuzzle();
 	}
 
 	private void updatePuzzle() {
 		if (puzzle == null)
 			puzzle = new EnchantmentPuzzle();
 		if (!worldObj.isRemote) {
-			puzzle.generate(this.computePuzzleDifficulty());
+			progress.reset();
+			double d0 = this.computePuzzleDifficulty();
+			double d = MathHelper.clamp_double(d0, 0, 1);
+			progress.setCap((int)ReikaMathLibrary.linterpolate(d, 0, 1, 50, 20*30, true));
+			chromaConsumption = d <= 0 ? 0 : ReikaMathLibrary.roundUpToX(250, (int)Math.max(0, Math.pow(d0, 1.5)*tank.getCapacity()));
+			//ReikaJavaLibrary.pConsole(d+" > "+progress.getCap()+" & "+chromaConsumption);
+			progressTimer = 0;
+			puzzle.generate(d);
 			this.syncAllData(false);
 		}
 	}
@@ -672,9 +674,14 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		float ret = 0;
 		for (Enchantment e : selected.keySet()) {
 			float level = selected.get(e);
+			float ce = this.getCostFactor(e);
 			if (inv[1] != null)
 				level = Math.max(0.4F, level-0.8F*ReikaEnchantmentHelper.getEnchantmentLevel(e, inv[1]));
-			float f = 0.4F*level/this.getMaxEnchantmentLevel(e)*this.getCostFactor(e);
+			float f = 0.4F*level/this.getMaxEnchantmentLevel(e)*ce;
+			if (this.isAssisted())
+				f /= Math.min(2.5F, 1+this.getAssistPower());
+			f = Math.max(f, 0.05F*level*ce);
+			ret += f;
 		}
 		return ret;
 	}
@@ -692,15 +699,17 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		public static final int END_COL = SIZE-1;
 
 		private double difficultyFactor;
-		private final Tile[][] solution = new Tile[SIZE][SIZE];
-		private final Tile[][] currentGrid = new Tile[SIZE][SIZE];
-		private final ArrayList<Tile> allTiles = new ArrayList();
+		private final UUID[][] solutionGrid = new UUID[SIZE][SIZE];
+		private final UUID[][] currentGrid = new UUID[SIZE][SIZE];
+		private final HashMap<UUID, Tile> allTiles = new HashMap();
 
 		private int lengthA;
 		private int lengthB;
+		private boolean completeA;
+		private boolean completeB;
 
 		public void generate(double f) {
-			ReikaJavaLibrary.pConsole("Generating a puzzle of "+(100*f)+"% difficulty level");
+			//ChromatiCraft.logger.log("Generating an enchanting puzzle of "+(100*f)+"% difficulty level");
 			allTiles.clear();
 			difficultyFactor = f;
 			WaterPath pathA = new WaterPath(START_COL, START_ROW, END_COL, END_ROW, SIZE, false);
@@ -722,67 +731,92 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 						s1.add(ForgeDirection.EAST);
 						s2.add(ForgeDirection.EAST);
 					}
-					Tile t = new Tile(i, k, pathA.getIndex(i, k), pathB.getIndex(i, k), s1, s2);
-					solution[i][k] = t;
-					allTiles.add(t);
+					if (!s1.isEmpty() || !s2.isEmpty()) {
+						Tile t = new Tile(s1, s2);
+						allTiles.put(t.id, t);
+						solutionGrid[i][k] = t.id;
+					}
 				}
 			}
-			Collections.shuffle(allTiles);
-			for (int i = 0; i < allTiles.size(); i++)
-				allTiles.get(i).sortIndex = i;
+			this.recomputePath();
 		}
 
-		public Tile putTile(Tile t, int i, int k) {
-			Tile old = currentGrid[i][k];
-			currentGrid[i][k] = t;
+		public void recomputePath() {
+			completeA = false;
+			completeB = false;
+			for (Tile t : allTiles.values()) {
+				t.isPlaced = false;
+				t.flowIndexA = -1;
+				t.flowIndexB = -1;
+			}
+			this.computeFrom(false);
+			this.computeFrom(true);
+			for (int k = 0; k < SIZE; k++) {
+				for (int i = 0; i < SIZE; i++) {
+					Tile t = this.getTile(currentGrid[i][k]);
+					if (t != null)
+						t.isPlaced = true;
+				}
+			}
+		}
+
+		public boolean isComplete() {
+			return completeA && completeB && this.getUnconnectedTiles().isEmpty();
+		}
+
+		private void computeFrom(boolean second) {
+			this.computeFrom(START_COL, START_ROW, ForgeDirection.WEST, second, 0);
+		}
+
+		private void computeFrom(int x, int z, ForgeDirection from, boolean second, int i) {
+			Tile t = allTiles.get(currentGrid[x][z]);
 			if (t != null) {
-				t.currentPositionX = i;
-				t.currentPositionZ = k;
-			}
-			if (old != null) {
-				t.currentPositionX = -1;
-				t.currentPositionZ = -1;
-			}
-			return old;
-		}
-
-		public boolean validate() {
-			for (int i = 0; i < SIZE; i++) {
-				for (int k = 0; k < SIZE; k++) {
-					Tile expected = solution[i][k];
-					Tile at = currentGrid[i][k];
-					if (!Objects.equals(expected, at) && !(expected.connectionsA.length == 0 && expected.connectionsB.length == 0 && at == null))
-						return false;
+				t.isPlaced = true;
+				if (second && t.flowIndexB < 0) {
+					t.flowIndexB = i;
+				}
+				else if (t.flowIndexA < 0) {
+					t.flowIndexA = i;
+				}
+				ForgeDirection dir = t.getOutput(from, second);
+				if (dir == ForgeDirection.UNKNOWN) {
+					//end path
+				}
+				else if (x == END_COL && z == END_ROW) {
+					boolean flag = dir == ForgeDirection.EAST;
+					if (second)
+						completeB = flag;
+					else
+						completeA = flag;
+				}
+				else {
+					this.computeFrom(x+dir.offsetX, z+dir.offsetZ, dir.getOpposite(), second, i+1);
 				}
 			}
-			return true;
 		}
 
 		public Tile getCurrentTile(int x, int z) {
-			return currentGrid[x][z];
+			return allTiles.get(currentGrid[x][z]);
 		}
 
-		public Tile getExpectedTile(int x, int z) {
-			return solution[x][z];
-		}
-
-		public void removeTile(TileEntityAutoEnchanter te, Tile t) {
-			;//no causes all to collide t = allTiles.get(allTiles.indexOf(t)); //find real tile
-			currentGrid[t.currentPositionX][t.currentPositionZ] = null;
-			t.currentPositionX = -1;
-			t.currentPositionZ = -1;
+		public void removeTile(TileEntityAutoEnchanter te, int x, int z) {
+			currentGrid[x][z] = null;
 			this.updateContent(te);
 		}
 
-		public void placeTile(TileEntityAutoEnchanter te, Tile t, int x, int z) {
-			;//no causes all to collide t = allTiles.get(allTiles.indexOf(t)); //find real tile
-			t.currentPositionX = x;
-			t.currentPositionZ = z;
-			currentGrid[x][z] = t;
+		public void placeTile(TileEntityAutoEnchanter te, UUID uid, int x, int z) {
+			Tile t = this.getTile(uid);
+			if (t != null)
+				currentGrid[x][z] = uid;
 			this.updateContent(te);
+		}
+
+		public Tile getTile(UUID uid) {
+			return uid == null ? null : allTiles.get(uid);
 		}
 
 		private void updateContent(TileEntityAutoEnchanter te) {
+			this.recomputePath();
 			if (FMLCommonHandler.instance().getEffectiveSide() == Side.CLIENT) {
 				NBTTagCompound nbt = this.writeToNBT();
 				nbt.setInteger("tileX", te.xCoord);
@@ -793,11 +827,15 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		}
 
 		public List<Tile> getUnusedTiles() {
-			return allTiles.stream().filter(t -> t.currentPositionX < 0 || t.currentPositionZ < 0).collect(Collectors.toCollection(ArrayList::new));
+			return allTiles.values().stream().filter(t -> !t.isPlaced).collect(Collectors.toCollection(ArrayList::new));
 		}
 
-		public List<Tile> getTiles() {
-			return Collections.unmodifiableList(allTiles);
+		public List<Tile> getUnconnectedTiles() {
+			return allTiles.values().stream().filter(t -> !t.isConnected()).collect(Collectors.toCollection(ArrayList::new));
+		}
+
+		public Collection<Tile> getTiles() {
+			return Collections.unmodifiableCollection(allTiles.values());
 		}
 
 		public int getLengthA() {
@@ -808,13 +846,30 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			return lengthB;
 		}
 
+		public Tile getSolutionTile(int x, int z) {
+			return this.getTile(solutionGrid[x][z]);
+		}
+
+		@Override
+		public String toString() {
+			return allTiles.toString();
+		}
+
 		public NBTTagCompound writeToNBT() {
 			NBTTagCompound tag = new NBTTagCompound();
 			NBTTagList li = new NBTTagList();
-			for (Tile t : allTiles) {
+			for (Tile t : allTiles.values()) {
 				li.appendTag(t.writeToNBT());
 			}
 			tag.setTag("list", li);
+			for (int i = 0; i < SIZE; i++) {
+				for (int k = 0; k < SIZE; k++) {
+					if (currentGrid[i][k] != null)
+						tag.setString("id_"+i+"_"+k, currentGrid[i][k].toString());
+					if (solutionGrid[i][k] != null)
+						tag.setString("gen_"+i+"_"+k, solutionGrid[i][k].toString());
+				}
+			}
 			tag.setDouble("difficulty", difficultyFactor);
 			tag.setInteger("len1", lengthA);
 			tag.setInteger("len2", lengthB);
@@ -825,25 +880,32 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			allTiles.clear();
 			for (int i = 0; i < SIZE; i++) {
 				for (int k = 0; k < SIZE; k++) {
-					solution[i][k] = currentGrid[i][k] = null;
+					currentGrid[i][k] = null;
 				}
 			}
 			NBTTagList li = tag.getTagList("list", NBTTypes.COMPOUND.ID);
 			for (Object o : li.tagList) {
 				NBTTagCompound inner = (NBTTagCompound)o;
 				Tile t = this.tileFromNBT(inner);
-				//t.id = UUID.fromString(inner.getString("uid"));
-				allTiles.add(t);
-				solution[t.tileTargetX][t.tileTargetZ] = t;
-				t.sortIndex = inner.getInteger("sort");
-				if (t.currentPositionX >= 0 && t.currentPositionZ >= 0)
-					currentGrid[t.currentPositionX][t.currentPositionZ] = t;
+				t.id = UUID.fromString(inner.getString("uid"));
+				allTiles.put(t.id, t);
+			}
+			for (int i = 0; i < SIZE; i++) {
+				for (int k = 0; k < SIZE; k++) {
+					String id = tag.getString("id_"+i+"_"+k);
+					if (!Strings.isNullOrEmpty(id))
+						currentGrid[i][k] = UUID.fromString(id);
+					id = tag.getString("gen_"+i+"_"+k);
+					if (!Strings.isNullOrEmpty(id))
+						solutionGrid[i][k] = UUID.fromString(id);
+				}
 			}
 			lengthA = tag.getInteger("len1");
 			lengthB = tag.getInteger("len2");
 			if (allTiles.isEmpty())
 				this.generate(tag.getDouble("difficulty"));
-			Collections.sort(allTiles, (t1, t2) -> Integer.compare(t1.sortIndex, t2.sortIndex));
+			else
+				;//this.recomputePath();
 		}
 
 		private Tile tileFromNBT(NBTTagCompound tag) {
@@ -857,71 +919,67 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			for (int i = 0; i < arr2.length; i++) {
 				arr2[i] = ForgeDirection.VALID_DIRECTIONS[((NBTTagInt)li2.tagList.get(i)).func_150287_d()];
 			}
-			Tile t = new Tile(tag.getInteger("x"), tag.getInteger("z"), tag.getInteger("idx1"), tag.getInteger("idx2"), arr1, arr2);
-			t.currentPositionX = tag.getInteger("curX");
-			t.currentPositionZ = tag.getInteger("curZ");
+			Tile t = new Tile(arr1, arr2);
+			t.flowIndexA = tag.getInteger("f1");
+			t.flowIndexB = tag.getInteger("f2");
+			t.isPlaced = tag.getBoolean("placed");
 			return t;
 		}
 
 		public class Tile {
 
+			private UUID id = UUID.randomUUID();
+
 			private final ForgeDirection[] connectionsA;
 			private final ForgeDirection[] connectionsB;
 
-			private final int tileTargetX;
-			private final int tileTargetZ;
+			private int flowIndexA = -1;
+			private int flowIndexB = -1;
+			private boolean isPlaced = false;
 
-			private final int targetIndex1;
-			private final int targetIndex2;
-
-			private int currentPositionX = -1;
-			private int currentPositionZ = -1;
-
-			private int sortIndex;
-
-			private Tile(int x, int z, int idx1, int idx2, ForgeDirection[] s1, ForgeDirection[] s2) {
-				tileTargetX = x;
-				tileTargetZ = z;
-				targetIndex1 = idx1;
-				targetIndex2 = idx2;
+			private Tile(ForgeDirection[] s1, ForgeDirection[] s2) {
+				if (s1.length != 0 && s1.length != 2)
+					throw new IllegalStateException("Invalid s1 connection count for tile: "+Arrays.toString(s1));
+				if (s2.length != 0 && s2.length != 2)
+					throw new IllegalStateException("Invalid s2 connection count for tile: "+Arrays.toString(s2));
 				connectionsA = s1;
 				connectionsB = s2;
 			}
 
-			private Tile(int x, int z, int idx1, int idx2, Collection<ForgeDirection> s1, Collection<ForgeDirection> s2) {
-				this(x, z, idx1, idx2, s1.toArray(new ForgeDirection[s1.size()]), s2.toArray(new ForgeDirection[s2.size()]));
+			public boolean isConnected() {
+				if (!isPlaced)
+					return false;
+				if (flowIndexA < 0 && connectionsA.length > 0)
+					return false;
+				if (flowIndexB < 0 && connectionsB.length > 0)
+					return false;
+				return true;
 			}
 
-			@Override
-			public boolean equals(Object o) {
-				return o instanceof Tile && this.equals((Tile)o);
+			private Tile(Collection<ForgeDirection> s1, Collection<ForgeDirection> s2) {
+				this(s1.toArray(new ForgeDirection[s1.size()]), s2.toArray(new ForgeDirection[s2.size()]));
 			}
 
-			public boolean equals(Tile t) {
-				return this.matchConnections(connectionsA, t.connectionsA) && this.matchConnections(connectionsB, t.connectionsB);
+			public ForgeDirection getOutput(ForgeDirection input, boolean second) {
+				ForgeDirection[] arr = second ? connectionsB : connectionsA;
+				for (int i = 0; i < arr.length; i++) {
+					if (arr[i] == input)
+						return arr[1-i];
+				}
+				return ForgeDirection.UNKNOWN;
 			}
 
 			@Override
 			public String toString() {
-				return String.format("%d,%d [@%d,%d]: %s, %s", tileTargetX, tileTargetZ, currentPositionX, currentPositionZ, Arrays.toString(connectionsA), Arrays.toString(connectionsB));
+				return String.format("%s & %s: %b %d/%d", Arrays.toString(connectionsA), Arrays.toString(connectionsB), isPlaced, flowIndexA, flowIndexB);
 			}
 
-			public boolean matchConnections(ForgeDirection[] d1, ForgeDirection[] d2) {
-				ForgeDirection[] copy1 = d1.clone();
-				ForgeDirection[] copy2 = d2.clone();
-				Arrays.sort(copy1);
-				Arrays.sort(copy2);
-				return Arrays.equals(copy1, copy2);
+			public UUID getID() {
+				return id;
 			}
 
 			public NBTTagCompound writeToNBT() {
 				NBTTagCompound tag = new NBTTagCompound();
-				tag.setInteger("x", tileTargetX);
-				tag.setInteger("z", tileTargetZ);
-				tag.setInteger("curX", currentPositionX);
-				tag.setInteger("curZ", currentPositionZ);
-				tag.setInteger("idx1", targetIndex1);
-				tag.setInteger("idx2", targetIndex2);
 				NBTTagList li1 = new NBTTagList();
 				NBTTagList li2 = new NBTTagList();
 				for (int i = 0; i < connectionsA.length; i++) {
@@ -932,45 +990,49 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 				}
 				tag.setTag("ca", li1);
 				tag.setTag("cb", li2);
-				tag.setInteger("sort", sortIndex);
-				//tag.setString("uid", id.toString());
+				tag.setString("uid", id.toString());
+				tag.setBoolean("placed", isPlaced);
+				tag.setInteger("f1", flowIndexA);
+				tag.setInteger("f2", flowIndexB);
 				return tag;
 			}
 
 			@SideOnly(Side.CLIENT)
-			public float[] getFlowProgress(TileEntityAutoEnchanter te, int len1, int len2) {
-				int res = 500;
-				float puzzleFrac = 0.8F;
-				int pct5 = te.getProgressScaled(res);
-				float thresh = puzzleFrac*res;
-				if (pct5 > thresh)
-					return new float[] {1, 1};
-				return new float[] {this.getFractionalFlowProgress(pct5, thresh, len1, false), this.getFractionalFlowProgress(pct5, thresh, len2, true)};
+			public double[] getFlowProgress(double frac, int len1, int len2) {
+				if (!isPlaced)
+					return new double[] {0, 0};
+				if (frac > CHANNEL_PROGRESS_FRACTION)
+					return new double[] {1, 1};
+				frac = ReikaMathLibrary.linterpolate(frac, 0, CHANNEL_PROGRESS_FRACTION, 0, 1);
+				return new double[] {this.getFractionalFlowProgress(frac, flowIndexA, len1), this.getFractionalFlowProgress(frac, flowIndexB, len2)};
 			}
 
-			private float getFractionalFlowProgress(int pct5, float thresh, int len, boolean second) {
-				float perTile = thresh/EnchantmentPuzzle.TILE_COUNT;
-				int tileIndex = (int)((pct5/thresh)*EnchantmentPuzzle.TILE_COUNT);
-				int idx = second ? targetIndex2 : targetIndex1;
+			private double getFractionalFlowProgress(double frac, int idx, int len) {
+				if (idx < 0 || len <= 0)
+					return 0;
+				double perTile = 1D/len;
+				int tileIndex = (int)(frac*len);
 				if (tileIndex > idx)
 					return 1;
 				else if (tileIndex < idx)
 					return 0;
 				else
-					return MathHelper.clamp_float((pct5-perTile*idx)/perTile, 0, 1);
+					return ReikaMathLibrary.linterpolate(frac, perTile*tileIndex, perTile*(tileIndex+1), 0, 1, true);
 			}
 
 			@SideOnly(Side.CLIENT)
-			public void render(double x, double y, double size, float flowFractionA, float flowFractionB) {
+			public boolean render(double x, double y, double size, double flowFractionA, double flowFractionB) {
 				ReikaGuiAPI.instance.drawRect(x, y, size, size, 0x141414, false);
-				this.drawSections(x, y, size, flowFractionB, true, connectionsB);
-				this.drawSections(x, y, size, flowFractionA, false, connectionsA);
+				boolean flag = false;
+				flag |= this.drawSections(x, y, size, flowFractionB, true, connectionsB);
+				flag |= this.drawSections(x, y, size, flowFractionA, false, connectionsA);
+				return flag;
 			}
 
 			@SideOnly(Side.CLIENT)
-			private void drawSections(double x, double y, double size, float flowFraction, boolean second, ForgeDirection[] dirs) {
+			private boolean drawSections(double x, double y, double size, double flowFraction, boolean second, ForgeDirection[] dirs) {
 				if (dirs.length == 0)
-					return;
+					return false;
 				double x0 = x+size*0.5;
 				double y0 = y+size*0.5;
 				double dd = size*0.25*(second ? 1 : -1);
@@ -1007,16 +1069,20 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 					double y1a = y0+r90a.offsetZ*LINE_WIDTH;
 					double y1b = y1e-r90a.offsetZ*LINE_WIDTH;
 
+					boolean unconnected = isPlaced && (second ? flowIndexB : flowIndexA) < 0;
+					int c = second ? 0x606060 : 0xa0a0a0;
+					if (unconnected)
+						c = ReikaColorAPI.getColorWithBrightnessMultiplier(c, 0.5F);
 					Tessellator v5 = Tessellator.instance;
 					v5.startDrawingQuads();
 					v5.setBrightness(240);
-					v5.setColorOpaque_I(second ? 0x606060 : 0xa0a0a0);
+					v5.setColorOpaque_I(c);
 					v5.addVertex(x1a, y1a, 0);
 					v5.addVertex(x1a, y1b, 0);
 					v5.addVertex(x1b, y1b, 0);
 					v5.addVertex(x1b, y1a, 0);
 					v5.draw();
-					if (flowFraction > 0) {
+					if (flowFraction > 0 && !unconnected) {
 						GL11.glEnable(GL11.GL_TEXTURE_2D);
 						ReikaTextureHelper.bindTerrainTexture();
 						IIcon ico = ChromatiCraft.chroma.getStillIcon();
@@ -1035,6 +1101,7 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 					}
 				}
 				GL11.glPopAttrib();
+				return true;
 			}
 
 		}

@@ -56,21 +56,28 @@ public class WaterPath {
 
 	public void genPath(Random rand, double factor) {
 		ArrayList<Point> li = this.generateShortestPath();
-		boolean flag = true;
-		while (flag) {
-			flag = false;
-			ArrayList<Integer> indicesToTry = ReikaJavaLibrary.makeIntListFromArray(ReikaArrayHelper.getLinearArray(li.size()-1)); //-1 since cannot do from last point
-			while (!indicesToTry.isEmpty() && !flag && rand.nextDouble() < factor) {
-				int idx = indicesToTry.remove(rand.nextInt(indicesToTry.size()));
-				Point p1 = li.get(idx);
-				Point p2 = li.get(idx+1);
-				ForgeDirection dir = ReikaDirectionHelper.getDirectionBetween(p1, p2);
-				dir = ReikaDirectionHelper.getLeftBy90(dir);
-				flag = this.tryExtendPath(rand, factor, p1, p2, idx, li, dir);
-				if (!flag) {
-					dir = dir.getOpposite();
+		if (factor > 0) {
+			int n = totalGridSize-li.size();
+			int maxExtrusions = factor >= 1 ? Integer.MAX_VALUE : Math.max(1, (int)Math.round(n*n*0.333*factor));
+			int extrusions = 0;
+			boolean flag = true;
+			while (flag && extrusions < maxExtrusions) {
+				flag = false;
+				ArrayList<Integer> indicesToTry = ReikaJavaLibrary.makeIntListFromArray(ReikaArrayHelper.getLinearArray(li.size()-1)); //-1 since cannot do from last point
+				while (!indicesToTry.isEmpty() && !flag) {
+					int idx = indicesToTry.remove(rand.nextInt(indicesToTry.size()));
+					Point p1 = li.get(idx);
+					Point p2 = li.get(idx+1);
+					ForgeDirection dir = ReikaDirectionHelper.getDirectionBetween(p1, p2);
+					dir = ReikaDirectionHelper.getLeftBy90(dir);
 					flag = this.tryExtendPath(rand, factor, p1, p2, idx, li, dir);
+					if (!flag) {
+						dir = dir.getOpposite();
+						flag = this.tryExtendPath(rand, factor, p1, p2, idx, li, dir);
+					}
 				}
+				if (flag)
+					extrusions++;
 			}
 		}
 		for (int i = 0; i < li.size()-1; i++) {
@@ -86,7 +93,7 @@ public class WaterPath {
 	}
 
 	private boolean tryExtendPath(Random rand, double factor, Point p1, Point p2, int idx, ArrayList<Point> li, ForgeDirection dir) {
-		if (this.canStepTo(p1, dir, 1, false) && this.canStepTo(p2, dir, 1, false) && rand.nextDouble() < factor) {
+		if (this.canStepTo(p1, dir, 1, false) && this.canStepTo(p2, dir, 1, false)) {
 			int dist = 0;
 			boolean flag2 = true;
 			while (flag2) {
@@ -96,8 +103,13 @@ public class WaterPath {
 					flag2 = true;
 				}
 			}
+			int maxDist = dist-1;
+			if (factor < 1 && maxDist > 1) {
+				int cap = Math.max(1, (int)Math.round(maxDist*factor));
+				maxDist = cap == 1 ? 1 : 1+rand.nextInt(cap);
+			}
 			ArrayList<Point> inject = new ArrayList();
-			for (int i = dist-1; i > 0; i--) {
+			for (int i = maxDist; i > 0; i--) {
 				inject.add(0, new Point(p1.x+dir.offsetX*i, p1.y+dir.offsetZ*i));
 				inject.add(new Point(p2.x+dir.offsetX*i, p2.y+dir.offsetZ*i));
 			}
