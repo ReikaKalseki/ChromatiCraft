@@ -11,9 +11,10 @@ package Reika.ChromatiCraft.Base;
 
 import net.minecraft.item.ItemStack;
 
+import Reika.ChromatiCraft.API.Interfaces.ElementColoredItem;
 import Reika.ChromatiCraft.Registry.CrystalElement;
 
-public class ItemCrystalBasic extends ItemChromaMulti {
+public class ItemCrystalBasic extends ItemChromaMulti implements ElementColoredItem {
 
 	public ItemCrystalBasic(int tex) {
 		super(tex);

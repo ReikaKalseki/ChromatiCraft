@@ -89,7 +89,7 @@ import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implements ChromaPowered, ChromaExtractable, OperationInterval, VariableTexture {
+public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implements ChromaPowered, ChromaExtractable, OperationInterval, VariableTexture/*, NBTTile*/ {
 
 	private HashMap<Enchantment, Integer> selected = new HashMap();
 
@@ -153,6 +153,8 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 	public int chromaConsumption;
 	private EnchantmentPuzzle puzzle;
 	private boolean canWork;
+
+	//private final HashMap<EnchantmentSelectionSet, EnchantmentPuzzle> previousPuzzles = new HashMap();
 
 	public static Map<Enchantment, Integer> getBoostedLevels() {
 		return Collections.unmodifiableMap(boostedLevels);
@@ -376,10 +378,6 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 		ReikaEnchantmentHelper.applyEnchantments(inv[0], selected);
 		tank.removeLiquid(chromaConsumption);
 		this.syncAllData(true);
-	}
-
-	private int getConsumedChroma() {
-		return 0;
 	}
 
 	private float getCostFactor(Enchantment e) {
@@ -661,31 +659,75 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 			progress.reset();
 			double d0 = this.computePuzzleDifficulty();
 			double d = MathHelper.clamp_double(d0, 0, 1);
-			progress.setCap((int)ReikaMathLibrary.linterpolate(d, 0, 1, 50, 20*30, true));
-			chromaConsumption = d <= 0 ? 0 : ReikaMathLibrary.roundUpToX(250, (int)Math.max(0, Math.pow(d0, 1.5)*tank.getCapacity()));
+			progress.setCap(computeOperationTime(d0));
+			chromaConsumption = computeChromaCost(d0);
 			//ReikaJavaLibrary.pConsole(d+" > "+progress.getCap()+" & "+chromaConsumption);
 			progressTimer = 0;
 			puzzle.generate(d);
+			//cachePuzzle(selected, inv[1], assistFactor, d0, puzzle);
 			this.syncAllData(false);
 		}
 	}
 
+	private static int computeOperationTime(double d) {
+		return (int)ReikaMathLibrary.linterpolate(d, 0, 1, 50, 20*30, true);
+	}
+
+	private static int computeChromaCost(double d0) {
+		if (d0 <= 0)
+			return 0;
+		double sinhTerm = ReikaMathLibrary.powReal(Math.sinh((d0 - 0.925) * 3), 1.8) * 120;
+		double linearTerm = 5500 + Math.max(0, (d0 - 0.5) * 750);
+		return ReikaMathLibrary.roundToNearestX(250, (int)Math.max(0, sinhTerm + linearTerm));
+	}
+
 	private double computePuzzleDifficulty() {
+		float assistFactor = this.isAssisted() ? Math.min(2.5F, 1+this.getAssistPower()) : 1;
 		float ret = 0;
 		for (Enchantment e : selected.keySet()) {
 			float level = selected.get(e);
 			float ce = this.getCostFactor(e);
 			if (inv[1] != null)
-				level = Math.max(0.4F, level-0.8F*ReikaEnchantmentHelper.getEnchantmentLevel(e, inv[1]));
-			float f = 0.4F*level/this.getMaxEnchantmentLevel(e)*ce;
-			if (this.isAssisted())
-				f /= Math.min(2.5F, 1+this.getAssistPower());
-			f = Math.max(f, 0.05F*level*ce);
+				level = Math.max(0.4F, level-0.75F*ReikaEnchantmentHelper.getEnchantmentLevel(e, inv[1]));
+			float f = 0.25F*level/this.getMaxEnchantmentLevel(e)*ce;
+			f /= assistFactor;
+			f = Math.max(f, 0.02F*level*ce);
 			ret += f;
 		}
-		return ret;
+		return ReikaMathLibrary.roundToNearestFraction(ret, 0.025);
 	}
+	/*
+	public static class EnchantmentSelectionSet {
 
+		private final Map<Enchantment, Integer> enchantments;
+		private final double computedDifficulty;
+
+		private EnchantmentSelectionSet(TileEntityAutoEnchanter te) {
+			enchantments = Collections.unmodifiableMap(te.selected);
+			computedDifficulty = te.computePuzzleDifficulty();
+		}
+
+		@Override
+		public int hashCode() {
+			return enchantments.hashCode() ^ Double.hashCode(computedDifficulty);
+		}
+
+		@Override
+		public boolean equals(Object o) {
+			if (o instanceof EnchantmentSelectionSet) {
+				EnchantmentSelectionSet ees = (EnchantmentSelectionSet)o;
+				return enchantments.equals(ees.enchantments) && Math.abs(computedDifficulty-ees.computedDifficulty) < 0.001;
+			}
+			return false;
+		}
+
+		@Override
+		public String toString() {
+			return computedDifficulty+": "+enchantments.toString();
+		}
+
+	}
+	 */
 	public static class EnchantmentPuzzle {
 
 		private static final Random rand = new Random();
