@@ -13,11 +13,11 @@ import org.lwjgl.opengl.GL11;
 
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiTextField;
-import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.StatCollector;
 
 import Reika.ChromatiCraft.ChromatiCraft;
+import Reika.ChromatiCraft.Base.GuiContainerChromaItem;
 import Reika.ChromatiCraft.Container.ContainerBulkMover;
 import Reika.ChromatiCraft.Items.Tools.ItemBulkMover;
 import Reika.ChromatiCraft.Registry.ChromaItems;
@@ -28,14 +28,14 @@ import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
 import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
 
-public class GuiBulkMover extends GuiContainer {
+public class GuiBulkMover extends GuiContainerChromaItem {
 
 	private GuiTextField number;
 
 	private int carry;
 
 	public GuiBulkMover(EntityPlayer ep) {
-		super(new ContainerBulkMover(ep));
+		super(ep, new ContainerBulkMover(ep));
 
 		ySize = 117;
 
@@ -57,7 +57,7 @@ public class GuiBulkMover extends GuiContainer {
 
 	@Override
 	protected void actionPerformed(GuiButton b) {
-
+		super.actionPerformed(b);
 	}
 
 	@Override
@@ -101,11 +101,6 @@ public class GuiBulkMover extends GuiContainer {
 		this.drawTexturedModalRect(var5, var6, 0, 0, xSize, ySize);
 
 		number.drawTextBox();
-	}
-
-	@Override
-	public boolean doesGuiPauseGame() {
-		return false;
 	}
 
 }

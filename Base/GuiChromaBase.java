@@ -9,7 +9,6 @@
  ******************************************************************************/
 package Reika.ChromatiCraft.Base;
 
-import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
 import net.minecraft.client.Minecraft;
@@ -25,12 +24,12 @@ import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.ChromatiCraft.Auxiliary.Render.ChromaFontRenderer;
 import Reika.ChromatiCraft.Base.TileEntity.TileEntityChromaticBase;
 import Reika.ChromatiCraft.Registry.ChromaSounds;
-import Reika.DragonAPI.DragonOptions;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton.CustomSoundGui;
 import Reika.DragonAPI.Libraries.IO.ReikaSoundHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaGLHelper.BlendMode;
 import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
+import Reika.DragonAPI.Libraries.Rendering.ReikaRenderHelper;
 
 public abstract class GuiChromaBase extends GuiContainer implements CustomSoundGui {
 
@@ -157,10 +156,7 @@ public abstract class GuiChromaBase extends GuiContainer implements CustomSoundG
 	@Override
 	protected void func_146977_a(Slot slot) {
 		super.func_146977_a(slot);
-		if (Keyboard.isKeyDown(DragonOptions.DEBUGKEY.getValue()) && DragonOptions.TABNBT.getState()) {
-			ReikaTextureHelper.bindFontTexture();
-			fontRendererObj.drawString(String.format("%d", slot.getSlotIndex()), slot.xDisplayPosition+1, slot.yDisplayPosition+1, 0x888888*0);
-		}
+		ReikaRenderHelper.renderSlotDebug(slot);
 	}
 
 	public void playButtonSound(GuiButton b) {

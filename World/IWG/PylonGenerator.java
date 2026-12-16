@@ -44,8 +44,6 @@ import net.minecraftforge.fluids.BlockFluidBase;
 
 import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.ChromatiCraft.API.Event.PylonGenerationEvent;
-import Reika.ChromatiCraft.Magic.ElementTagCompound;
-import Reika.ChromatiCraft.Magic.Aura.BaseAura;
 import Reika.ChromatiCraft.Magic.Network.PylonLinkNetwork;
 import Reika.ChromatiCraft.ModInterface.MystPages;
 import Reika.ChromatiCraft.Registry.ChromaBlocks;
@@ -93,17 +91,27 @@ public final class PylonGenerator implements RetroactiveGenerator {
 	private final HashMap<Integer, ShuffledGrid> chunkFilter = new HashMap();
 
 	public static final String NBT_TAG = "pylonloc";
-	private final EnumMap<CrystalElement, Collection<PylonEntry>> colorCache = new EnumMap(CrystalElement.class);
+
+	private final PylonCache serverCache = new PylonCache();
+	private final PylonCache clientCache = new PylonCache();
+
+	private static class PylonCache extends EnumMap<CrystalElement, Collection<PylonEntry>> {
+
+		private PylonCache() {
+			super((CrystalElement.class));
+		}
+
+	}
 
 	private PylonGenerator() {
 		MinecraftForge.EVENT_BUS.register(this);
 		FMLCommonHandler.instance().bus().register(this);
 	}
 
-	public void savePylonLocations(NBTTagCompound NBT) {
+	public void savePylonLocations(NBTTagCompound NBT) { //serverside only!
 		NBTTagList li = NBT.getTagList(NBT_TAG, NBTTypes.COMPOUND.ID);
-		for (CrystalElement e : colorCache.keySet()) {
-			Collection<PylonEntry> c = colorCache.get(e);
+		for (CrystalElement e : serverCache.keySet()) {
+			Collection<PylonEntry> c = serverCache.get(e);
 			for (PylonEntry loc : c) {
 				NBTTagCompound tag = new NBTTagCompound();
 				loc.location.writeToNBT("pos", tag);
@@ -125,7 +133,7 @@ public final class PylonGenerator implements RetroactiveGenerator {
 		//ChromatiCraft.logger.log("["+FMLCommonHandler.instance().getEffectiveSide()+"] Saved pylons to "+li+": "+colorCache);
 	}
 
-	public void loadPylonLocations(NBTTagCompound NBT) {
+	public void loadPylonLocations(NBTTagCompound NBT) { //serverside only!
 		NBTTagList li = NBT.getTagList(NBT_TAG, NBTTypes.COMPOUND.ID);
 		Iterator<NBTTagCompound> it = li.tagList.iterator();
 		while (it.hasNext()) {
@@ -144,7 +152,7 @@ public final class PylonGenerator implements RetroactiveGenerator {
 				li2.add(c);
 			}
 			if (this.validateCachedLocation(loc, e)) {
-				this.addLocation(loc, e, li2, turbo, uid, struct);
+				this.addLocation(loc, e, li2, turbo, uid, struct, false);
 			}
 			else {
 				it.remove();
@@ -161,8 +169,8 @@ public final class PylonGenerator implements RetroactiveGenerator {
 
 	public void sendDimensionCacheToPlayer(EntityPlayerMP ep, int dim) {
 		//ReikaJavaLibrary.pConsole("["+FMLCommonHandler.instance().getEffectiveSide()+"] Sending cache in DIM"+dim+" to "+ep+": "+colorCache);
-		for (CrystalElement e : colorCache.keySet()) {
-			Collection<PylonEntry> c = colorCache.get(e);
+		for (CrystalElement e : serverCache.keySet()) {
+			Collection<PylonEntry> c = serverCache.get(e);
 			for (PylonEntry loc : c) {
 				if (loc.location.dimensionID == dim) {
 					ArrayList<Integer> li = ReikaJavaLibrary.makeIntListFromArray(loc.location.xCoord, loc.location.yCoord, loc.location.zCoord, e.ordinal());
@@ -198,41 +206,38 @@ public final class PylonGenerator implements RetroactiveGenerator {
 
 	@SubscribeEvent
 	public void clearOnUnload(WorldEvent.Unload evt) {
-		if (evt.world.isRemote) {
-			//this.clear(evt.world);
-		}
-		else {
-			this.clear(evt.world);
-			//ReikaPacketHelper.sendDataPacketToEntireServer(ChromatiCraft.packetChannel, ChromaPackets.PYLONCLEAR.ordinal(), evt.world.provider.dimensionId);
-		}
+		if (evt.world.isRemote)
+			return;
+		this.clear(evt.world);
+		//ReikaPacketHelper.sendDataPacketToEntireServer(ChromatiCraft.packetChannel, ChromaPackets.PYLONCLEAR.ordinal(), evt.world.provider.dimensionId);
 	}
 
 	@SubscribeEvent
+	@SideOnly(Side.CLIENT)
 	public void clearOnLogout(ClientDisconnectionFromServerEvent evt) {
 		ChromatiCraft.logger.debug("["+FMLCommonHandler.instance().getEffectiveSide()+"] Logout clear");
-		colorCache.clear();
+		clientCache.clear();
 	}
 
 	@SubscribeEvent
 	@SideOnly(Side.CLIENT)
 	public void clearOnLogout(ClientLogoutEvent evt) {
 		ChromatiCraft.logger.debug("["+FMLCommonHandler.instance().getEffectiveSide()+"] Logout clear");
-		colorCache.clear();
+		clientCache.clear();
 	}
 
 	@SubscribeEvent
 	@SideOnly(Side.CLIENT)
 	public void clearOnLogout(SinglePlayerLogoutEvent evt) {
 		ChromatiCraft.logger.debug("["+FMLCommonHandler.instance().getEffectiveSide()+"] Logout clear");
-		colorCache.clear();
+		clientCache.clear();
 	}
 
 	private void clear(World world) {
 		this.clearDimension(world.provider.dimensionId);
 	}
 
-	//@SideOnly(Side.CLIENT)
-	public void clearDimension(int dim) {
+	private void clearDimension(int dim) {
 		chunkFilter.remove(dim);
 
 		/*
@@ -266,8 +271,9 @@ public final class PylonGenerator implements RetroactiveGenerator {
 		grid.calculate(rand);
 	}
 
+	@SideOnly(Side.CLIENT)
 	public PylonEntry getNearestPylonSpawn(World world, double x, double y, double z, CrystalElement e) {
-		Collection<PylonEntry> c = colorCache.get(e);
+		Collection<PylonEntry> c = clientCache.get(e);
 		if (c == null)
 			return null;
 		double dist = Double.POSITIVE_INFINITY;
@@ -347,14 +353,6 @@ public final class PylonGenerator implements RetroactiveGenerator {
 		if (ReikaBlockHelper.isWood(world, x, y, z) || ReikaBlockHelper.isLeaf(world, x, y, z))
 			return false;
 
-		/*
-		for (int i = y+1; i < world.getHeight(); i++) {
-			Block b = world.getBlock(x, i, z);
-			if (b != Blocks.air && b != Blocks.leaves && b != Blocks.leaves2 && !ReikaWorldHelper.softBlocks(world, x, i, z))
-				;//return false;
-		}
-		 */
-
 		StructuredBlockArray blocks = new StructuredBlockArray(world);
 
 		for (int n = 0; n <= 9; n++) {
@@ -384,10 +382,6 @@ public final class PylonGenerator implements RetroactiveGenerator {
 			int dy = c.yCoord;
 			int dz = c.zCoord;
 			Block b = world.getBlock(dx, dy, dz);
-			//if (b == Blocks.stone || b == Blocks.dirt || b == Blocks.grass) {
-			//	blocks.offset(0, 1, 0);
-			//	break precalc;
-			//}
 			if (b instanceof BlockLiquid || b instanceof BlockFluidBase)
 				return false;
 			if (!ReikaWorldHelper.softBlocks(world, dx, dy, dz)) {
@@ -465,10 +459,7 @@ public final class PylonGenerator implements RetroactiveGenerator {
 
 	private void generatePylon(Random rand, World world, int x, int y, int z) {
 		Block b = ChromaBlocks.PYLONSTRUCT.getBlockInstance();
-		ElementTagCompound tag = BaseAura.getBaseAura(world, x, y, z);
-		if (rand.nextInt(25) > 0)
-			tag.clipToPrimaries();
-		CrystalElement e = CrystalElement.randomElement();//tag.asWeightedRandom().getRandomEntry();
+		CrystalElement e = CrystalElement.randomElement();
 		FilledBlockArray array = ChromaStructures.PYLON.getArray(world, x, y+9, z, e);
 
 		boolean broken = ChromaOptions.BROKENPYLON.getState() && rand.nextInt(2) == 0;
@@ -564,10 +555,9 @@ public final class PylonGenerator implements RetroactiveGenerator {
 
 	public void removeCachedPylon(TileEntityCrystalPylon te) {
 		PylonEntry loc = new PylonEntry(te);
-		Collection<PylonEntry> c = colorCache.get(te.getColor());
-		if (c != null) {
+		Collection<PylonEntry> c = (loc.isClient ? clientCache : serverCache).get(te.getColor());
+		if (c != null)
 			c.remove(loc);
-		}
 	}
 
 	public void cachePylon(TileEntityCrystalPylon te) {
@@ -607,19 +597,20 @@ public final class PylonGenerator implements RetroactiveGenerator {
 	@SideOnly(Side.CLIENT)
 	public void cachePylonLocation(World world, int x, int y, int z, CrystalElement e, ArrayList<Coordinate> li, boolean turbo, UUID link, boolean struct) {
 		//ReikaJavaLibrary.pConsole("Receive for cache in DIM"+world.provider.dimensionId+": "+x+","+y+","+z+"="+e);
-		this.addLocation(new WorldLocation(world, x, y, z), e, li, turbo, link, struct);
+		this.addLocation(new WorldLocation(world, x, y, z), e, li, turbo, link, struct, true);
 	}
 
-	private void addLocation(WorldLocation loc, CrystalElement e, ArrayList<Coordinate> li, boolean turbo, UUID link, boolean struct) {
-		this.addLocation(new PylonEntry(e, loc, li, turbo, link, struct));
+	private void addLocation(WorldLocation loc, CrystalElement e, ArrayList<Coordinate> li, boolean turbo, UUID link, boolean struct, boolean client) {
+		this.addLocation(new PylonEntry(e, loc, li, turbo, link, struct, client));
 	}
 
 	private void addLocation(PylonEntry pe) {
 		//ReikaJavaLibrary.pConsole("["+FMLCommonHandler.instance().getEffectiveSide()+"] Add to cache: "+loc+"="+e);
-		Collection<PylonEntry> c = colorCache.get(pe.color);
+		PylonCache cache = pe.isClient ? clientCache : serverCache;
+		Collection<PylonEntry> c = cache.get(pe.color);
 		if (c == null) {
 			c = new HashSet();
-			colorCache.put(pe.color, c);
+			cache.put(pe.color, c);
 		}
 		c.remove(pe);
 		c.add(pe);
@@ -652,7 +643,7 @@ public final class PylonGenerator implements RetroactiveGenerator {
 	}
 
 	public void printPylonCache(ICommandSender ics) {
-		ReikaJavaLibrary.pConsole("["+FMLCommonHandler.instance().getEffectiveSide()+"] Cache Debug: "+System.identityHashCode(colorCache)+"/"+System.identityHashCode(this)+"#"+colorCache);
+		ReikaJavaLibrary.pConsole("Cache Debug: "+System.identityHashCode(serverCache)+"/"+System.identityHashCode(this)+"#"+serverCache);
 	}
 
 	public static class PylonEntry {
@@ -663,12 +654,13 @@ public final class PylonGenerator implements RetroactiveGenerator {
 		public final boolean isTurboCharged;
 		public final UUID playerLink;
 		public final boolean hasStructure;
+		public final boolean isClient;
 
 		private PylonEntry(TileEntityCrystalPylon te) {
-			this(te.getColor(), new WorldLocation(te), te.getBoosterCrystals(te.worldObj, te.xCoord, te.yCoord, te.zCoord, false), te.isEnhanced(), te.getLinkTileUUID(), te.hasStructure());
+			this(te.getColor(), new WorldLocation(te), te.getBoosterCrystals(te.worldObj, te.xCoord, te.yCoord, te.zCoord, false), te.isEnhanced(), te.getLinkTileUUID(), te.hasStructure(), te.worldObj.isRemote);
 		}
 
-		public PylonEntry(CrystalElement e, WorldLocation loc, ArrayList li, boolean turbo, UUID link, boolean struct) {
+		public PylonEntry(CrystalElement e, WorldLocation loc, ArrayList li, boolean turbo, UUID link, boolean struct, boolean client) {
 			color = e;
 			location = loc;
 			for (Object o : li) {
@@ -680,6 +672,7 @@ public final class PylonGenerator implements RetroactiveGenerator {
 			isTurboCharged = turbo;
 			playerLink = link;
 			hasStructure = struct;
+			isClient = client;
 		}
 
 		@Override

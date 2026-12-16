@@ -108,6 +108,8 @@ public abstract class CrystalReceiverBase extends TileEntityCrystalBase implemen
 	}
 
 	protected final boolean requestEnergy(CrystalElement e, int amount) {
+		if (worldObj.isRemote)
+			return false;
 		int amt = Math.min(amount, this.getRemainingSpace(e));
 		boolean flag = false;
 		if (amt > 0) {
@@ -126,6 +128,8 @@ public abstract class CrystalReceiverBase extends TileEntityCrystalBase implemen
 	}
 
 	protected final boolean requestEnergy(ElementTagCompound tag, boolean requireAll) {
+		if (worldObj.isRemote)
+			return false;
 		boolean flag = false;
 		if (requireAll) {
 			for (CrystalElement e : tag.elementSet()) {

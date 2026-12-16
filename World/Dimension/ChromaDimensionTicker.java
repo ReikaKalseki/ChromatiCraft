@@ -27,6 +27,7 @@ import net.minecraftforge.common.ForgeChunkManager.Ticket;
 import Reika.ChromatiCraft.ChromaClient;
 import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.ChromatiCraft.Auxiliary.MusicLoader;
+import Reika.ChromatiCraft.Auxiliary.MusicLoader.CCMusicAsset;
 import Reika.ChromatiCraft.Base.DimensionStructureGenerator.StructurePair;
 import Reika.ChromatiCraft.Entity.EntityGlowCloud;
 import Reika.ChromatiCraft.Registry.ChromaSounds;
@@ -67,10 +68,10 @@ public class ChromaDimensionTicker implements TickHandler {
 	@SubscribeEvent
 	@SideOnly(Side.CLIENT)
 	public void registerMusic(RemoteAssetsDownloadCompleteEvent evt) {
-		Collection<String> li = MusicLoader.instance.getMusicFiles();
+		Collection<CCMusicAsset> li = MusicLoader.instance.getMusicFiles();
 		ChromatiCraft.logger.log(li.size()+" music tracks available for the dimension: "+li);
-		for (String path : li) {
-			DimensionMusic mus = new DimensionMusic(path, path.substring(0, path.length()-4).endsWith("_c"));
+		for (CCMusicAsset path : li) {
+			DimensionMusic mus = new DimensionMusic(path.getLocalPath(), path.isCompletionGated());
 			ChromaDimensionalAudioHandler.music.add(mus);
 			DirectResourceManager.getInstance().registerCustomPath(mus.path, ChromaClient.chromaCategory, true);
 		}

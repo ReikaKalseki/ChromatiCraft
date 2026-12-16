@@ -13,13 +13,13 @@ import java.util.ArrayList;
 
 import org.lwjgl.opengl.GL11;
 
-import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
 import Reika.ChromatiCraft.ChromatiCraft;
+import Reika.ChromatiCraft.Base.GuiContainerChromaItem;
 import Reika.ChromatiCraft.Base.ItemWithItemFilter;
 import Reika.ChromatiCraft.Base.ItemWithItemFilter.Filter;
 import Reika.ChromatiCraft.Container.ContainerItemWithFilter;
@@ -31,14 +31,12 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 @SideOnly(Side.CLIENT)
-public class GuiItemWithFilter extends GuiContainer
+public class GuiItemWithFilter extends GuiContainerChromaItem
 {
-	private final EntityPlayer player;
 
 	public GuiItemWithFilter(EntityPlayer p5ep, World par2World)
 	{
-		super(new ContainerItemWithFilter(p5ep, par2World));
-		player = p5ep;
+		super(p5ep, new ContainerItemWithFilter(p5ep, par2World));
 	}
 
 	/**

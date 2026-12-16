@@ -158,7 +158,7 @@ public class EssentiaNetwork {
 	}
 
 	private static boolean isJar(IEssentiaTransport te) {
-		return jarClass != null && jarClass.isAssignableFrom(te.getClass());
+		return jarClass != null && te != null && jarClass.isAssignableFrom(te.getClass());
 	}
 
 	private static boolean shouldSkipEndpoint(TileEntity te) {

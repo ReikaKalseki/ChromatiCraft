@@ -12,12 +12,15 @@ package Reika.ChromatiCraft.Auxiliary;
 import java.io.File;
 import java.util.Collection;
 
+import org.apache.commons.lang3.text.WordUtils;
+
+import com.google.gson.JsonObject;
+
 import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.DragonAPI.DragonAPICore;
 import Reika.DragonAPI.Auxiliary.Trackers.RemoteAssetLoader;
-import Reika.DragonAPI.Auxiliary.Trackers.RemoteAssetLoader.AssetData;
-import Reika.DragonAPI.Auxiliary.Trackers.RemoteAssetLoader.RemoteAsset;
-import Reika.DragonAPI.Auxiliary.Trackers.RemoteAssetLoader.RemoteAssetRepository;
+import Reika.DragonAPI.Auxiliary.Trackers.RemoteAssetLoader.GithubReleaseAsset;
+import Reika.DragonAPI.Auxiliary.Trackers.RemoteAssetLoader.GithubReleaseAssetRepository;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -29,8 +32,7 @@ public class MusicLoader {
 
 	private static final File mcDir = DragonAPICore.getMinecraftDirectory();
 
-	private static final String hashURL = "https://cache.techjargaming.com/reika/list.php?dir=ccmusic/";
-	//private static final String musicURL = "https://cache.techjargaming.com";
+	private static final String releaseURL = "https://api.github.com/repos/ReikaKalseki/ChromatiCraft/releases/tags/runtime-ost";
 
 	public static final File musicPath = new File(mcDir, "mods/Reika/ChromatiCraft/Music");
 
@@ -44,20 +46,15 @@ public class MusicLoader {
 		RemoteAssetLoader.instance.registerAssets(folder);
 	}
 
-	private static class MusicFolder extends RemoteAssetRepository {
+	private static class MusicFolder extends GithubReleaseAssetRepository<CCMusicAsset> {
 
 		private MusicFolder() {
-			super(ChromatiCraft.instance);
+			super(ChromatiCraft.instance, null);
 		}
 
 		@Override
 		public String getRepositoryURL() {
-			return hashURL;
-		}
-
-		@Override
-		protected RemoteAsset parseAsset(String line) {
-			return new MusicAsset(this);
+			return releaseURL;
 		}
 
 		@Override
@@ -65,58 +62,58 @@ public class MusicLoader {
 			return "ChromatiCraft Dimension Music";
 		}
 
-		private Collection<RemoteAsset> getMusicAssets() {
-			return this.getAssets();
-		}
-
 		@Override
 		public File getLocalStorageFolder() {
 			return musicPath;
 		}
-	}
 
-	private static class MusicAsset extends RemoteAsset {
-
-		private String track;
-
-		private MusicAsset(MusicFolder f) {
-			super(ChromatiCraft.instance, f);
+		@Override
+		protected CCMusicAsset parseAsset(JsonObject obj) {
+			String full = obj.get("name").getAsString();
+			int idx = full.lastIndexOf('.');
+			String name = idx >= 0 ? full.substring(0, idx) : full;
+			String ext = idx >= 0 ? full.substring(idx+1) : "";
+			return new CCMusicAsset(name, ext);
 		}
 
 		@Override
-		protected AssetData constructData(String line) {
-			String[] parts = line.split("\\|");
-			String path = parts[0];
-			String hash = parts[1];
-			String size = parts[2];
-			String name = path.substring(path.lastIndexOf('/')+1, path.length()-4);
-			return new AssetData(this, path, name, hash, Long.parseLong(size));
+		protected void postLoadAssets(JsonObject root) {
+			String bodyText = root.get("body").getAsString();
+			String[] lines = bodyText.split("\\n");
+			boolean flag = false;
+			for (int i = 0; i < lines.length; i++) {
+				String s = lines[i];
+				if (flag) {
+					CCMusicAsset cc = assets.get(s.replace("<!--", "").replace("-->", "").trim());
+					if (cc != null)
+						cc.isCompletionGated = true;
+				}
+				else if (s.contains("completionGateMarker")) {
+					flag = true;
+				}
+			}
+		}
+	}
+
+	public static class CCMusicAsset extends GithubReleaseAsset {
+
+		private boolean isCompletionGated;
+
+		protected CCMusicAsset(String n, String ext) {
+			super(ChromatiCraft.instance, instance.folder, n, ext, null);
 		}
 
 		@Override
 		public String getDisplayName() {
-			return "Music Track '"+track+"'";
+			return "Music Track '"+WordUtils.capitalizeFully(filename.replace('-', ' '))+"'";
 		}
 
-		@Override
-		public String setFilename(String line) {
-			String[] parts = line.split("\\|");
-			String path = parts[0];
-			String name = path.substring(path.lastIndexOf('/')+1, path.length()-4);
-			track = name;
-			return track;
-		}
-
-		@Override
-		public String setExtension(String line) {
-			String[] parts = line.split("\\|");
-			String path = parts[0];
-			String name = path.substring(path.lastIndexOf('/')+1, path.length()-4);
-			return path.substring(path.length()-3, path.length());
+		public boolean isCompletionGated() {
+			return isCompletionGated;
 		}
 	}
 
-	public Collection<String> getMusicFiles() {
+	public Collection<CCMusicAsset> getMusicFiles() {
 		return folder.getAvailableResources();
 	}
 

@@ -14,21 +14,18 @@ import java.util.List;
 import org.lwjgl.opengl.GL11;
 
 import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 
 import Reika.ChromatiCraft.ChromatiCraft;
+import Reika.ChromatiCraft.Base.GuiContainerChromaItem;
 import Reika.ChromatiCraft.Container.ContainerFragmentSelect;
 import Reika.ChromatiCraft.Magic.Progression.ProgressionChoiceSystem.Selection;
 import Reika.ChromatiCraft.Registry.ChromaIcons;
-import Reika.ChromatiCraft.Registry.ChromaSounds;
 import Reika.ChromatiCraft.Registry.CrystalElement;
-import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton.CustomSoundGui;
 import Reika.DragonAPI.Instantiable.GUI.CustomSoundGuiButton.CustomSoundImagedGuiButton;
-import Reika.DragonAPI.Libraries.IO.ReikaSoundHelper;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaGLHelper.BlendMode;
 import Reika.DragonAPI.Libraries.Java.ReikaJavaLibrary;
@@ -37,18 +34,15 @@ import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
 import Reika.DragonAPI.Libraries.Rendering.ReikaRenderHelper;
 
 
-public class GuiFragmentSelect extends GuiContainer implements CustomSoundGui {
+public class GuiFragmentSelect extends GuiContainerChromaItem {
 
 	private static final int DURATION = 1500;
-
-	private final EntityPlayer player;
 
 	private int selectionIndex = -1;
 	private long selectionCountdown = -1;
 
 	public GuiFragmentSelect(EntityPlayer ep) {
-		super(new ContainerFragmentSelect(ep));
-		player = ep;
+		super(ep, new ContainerFragmentSelect(ep));
 
 		ySize = 162;
 		xSize = 180;
@@ -88,19 +82,6 @@ public class GuiFragmentSelect extends GuiContainer implements CustomSoundGui {
 
 	private ContainerFragmentSelect getContainer() {
 		return (ContainerFragmentSelect)inventorySlots;
-	}
-
-	public void playButtonSound(GuiButton b) {
-		ReikaSoundHelper.playClientSound(ChromaSounds.GUICLICK, player, 0.5F, 1);
-	}
-
-	public void playHoverSound(GuiButton b) {
-		ReikaSoundHelper.playClientSound(ChromaSounds.GUISEL, player, 0.8F, 1);
-	}
-
-	@Override
-	public boolean doesGuiPauseGame() {
-		return false;
 	}
 
 	@Override

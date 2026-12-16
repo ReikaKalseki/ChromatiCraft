@@ -651,6 +651,8 @@ public final class NodeReceiverWrapper implements CrystalReceiver, NotifiedNetwo
 	private boolean requestEnergy(ElementTagCompound tag) {
 		if (ticksSinceEnergyInput < 300)
 			return false;
+		if (this.getWorld().isRemote)
+			return false;
 		boolean flag = false;
 		for (CrystalElement e : tag.elementSet()) {
 			int req = MathHelper.ceiling_float_int(tag.getValue(e)/this.getEfficiencyFactor());
@@ -666,7 +668,7 @@ public final class NodeReceiverWrapper implements CrystalReceiver, NotifiedNetwo
 		for (CrystalElement e : tag.elementSet()) {
 			int req = MathHelper.ceiling_float_int(NEW_ASPECT_COST/this.getEfficiencyFactor());
 			int amt = Math.min(req, this.getRemainingSpace(e));
-			boolean flag = CrystalNetworker.instance.makeRequest(this, e, amt, this.getReceiveRange());
+			CrystalNetworker.instance.makeRequest(this, e, amt, this.getReceiveRange());
 		}
 	}
 

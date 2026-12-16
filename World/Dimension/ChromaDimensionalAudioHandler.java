@@ -1,5 +1,6 @@
 package Reika.ChromatiCraft.World.Dimension;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Random;
@@ -58,7 +59,7 @@ public class ChromaDimensionalAudioHandler {
 
 			DimensionMusic s = selectTrack(Minecraft.getMinecraft().thePlayer);
 			if (s != null)
-				s.play(sh);
+				s.play(sh, 0);
 
 			currentMusic = s;
 			musicCooldown = 300+rand.nextInt(900);
@@ -82,8 +83,8 @@ public class ChromaDimensionalAudioHandler {
 
 		private final boolean isCompletionGated;
 
-		DimensionMusic(String path, boolean b) {
-			super(path);
+		DimensionMusic(File f, boolean b) {
+			super(f);
 
 			isCompletionGated = b;
 		}

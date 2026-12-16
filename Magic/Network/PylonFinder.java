@@ -78,7 +78,7 @@ public class PylonFinder {
 
 	private final CrystalNetworker net;
 
-	private static final RayTracer tracer;
+	private static final ThreadLocal<RayTracer> tracer = new ThreadLocal();
 
 	//private final int stepRange;
 	private final CrystalReceiver target;
@@ -103,6 +103,7 @@ public class PylonFinder {
 
 	static {
 		ModularLogger.instance.addLogger(ChromatiCraft.instance, LOGGER_ID);
+		initLOS();
 	}
 
 	PylonFinder(CrystalElement e, CrystalReceiver r, EntityPlayer ep) {
@@ -551,14 +552,17 @@ public class PylonFinder {
 	}
 
 	public static LOSData lineOfSight(World world, int x1, int y1, int z1, int x2, int y2, int z2, Block... extra) {
-		tracer.setOrigins(x1, y1, z1, x2, y2, z2);
-		tracer.offset(0.5, 0.5, 0.5);
+		RayTracer ray = tracer.get();
+		if (ray == null)
+			ray = initLOS();
+		ray.setOrigins(x1, y1, z1, x2, y2, z2);
+		ray.offset(0.5, 0.5, 0.5);
 		if (extra.length > 0) {
 			for (Block b : extra)
-				tracer.addOneTimeIgnoredBlock(b);
+				ray.addOneTimeIgnoredBlock(b);
 		}
-		boolean los = tracer.isClearLineOfSight(world);
-		Set<Coordinate> set = tracer.getRayBlocks();
+		boolean los = ray.isClearLineOfSight(world);
+		Set<Coordinate> set = ray.getRayBlocks();
 		return new LOSData(los, canRainOn(world, set), set);
 	}
 
@@ -574,15 +578,16 @@ public class PylonFinder {
 		return !BiomeGlowingCliffs.isGlowingCliffs(b) && (b instanceof BiomeGenDesert || ReikaBiomeHelper.doesBiomeHavePrecipitation(b)); //deserts because sandstorms
 	}
 
-	static {
-		tracer = new RayTracer(0, 0, 0, 0, 0, 0);
-		tracer.softBlocksOnly = true;
-		tracer.allowFluids = false;
-		tracer.uniDirectionalChecks = true;
-		tracer.addTransparentBlock(Blocks.glass);
-		tracer.addTransparentBlock(Blocks.glass_pane);
-		tracer.addTransparentBlock(Blocks.snow_layer, 0);
-		tracer.addTransparentBlock(ChromaBlocks.SELECTIVEGLASS.getBlockInstance());
+	private static RayTracer initLOS() {
+		RayTracer ray = new RayTracer(0, 0, 0, 0, 0, 0);
+		tracer.set(ray);
+		ray.softBlocksOnly = true;
+		ray.allowFluids = false;
+		ray.uniDirectionalChecks = true;
+		ray.addTransparentBlock(Blocks.glass);
+		ray.addTransparentBlock(Blocks.glass_pane);
+		ray.addTransparentBlock(Blocks.snow_layer, 0);
+		ray.addTransparentBlock(ChromaBlocks.SELECTIVEGLASS.getBlockInstance());
 		if (ModList.ROTARYCRAFT.isLoaded()) {
 			addRCGlass();
 		}
@@ -592,35 +597,35 @@ public class PylonFinder {
 		if (ModList.EXTRAUTILS.isLoaded() && ExtraUtilsHandler.getInstance().initializedProperly()) {
 			Block b = ExtraUtilsHandler.getInstance().deco2ID;
 			if (b != null) {
-				tracer.addTransparentBlock(b, 0);
-				tracer.addTransparentBlock(b, 1);
-				tracer.addTransparentBlock(b, 4);
-				tracer.addTransparentBlock(b, 7);
+				ray.addTransparentBlock(b, 0);
+				ray.addTransparentBlock(b, 1);
+				ray.addTransparentBlock(b, 4);
+				ray.addTransparentBlock(b, 7);
 			}
 
 			b = ExtraUtilsHandler.getInstance().etherealBlockID;
 			if (b != null) {
-				tracer.addTransparentBlock(b, ExtraUtilsHandler.getInstance().ethereal);
-				tracer.addTransparentBlock(b, ExtraUtilsHandler.getInstance().invethereal);
-				tracer.addTransparentBlock(b, ExtraUtilsHandler.getInstance().ineffable);
-				tracer.addTransparentBlock(b, ExtraUtilsHandler.getInstance().invineffable);
+				ray.addTransparentBlock(b, ExtraUtilsHandler.getInstance().ethereal);
+				ray.addTransparentBlock(b, ExtraUtilsHandler.getInstance().invethereal);
+				ray.addTransparentBlock(b, ExtraUtilsHandler.getInstance().ineffable);
+				ray.addTransparentBlock(b, ExtraUtilsHandler.getInstance().invineffable);
 			}
 		}
 		if (ModList.TINKERER.isLoaded() && TinkerBlockHandler.getInstance().initializedProperly()) {
-			tracer.addTransparentBlock(TinkerBlockHandler.getInstance().clearGlassID);
+			ray.addTransparentBlock(TinkerBlockHandler.getInstance().clearGlassID);
 		}
 		if (ModList.ENDERIO.isLoaded()) {
 			Block b = GameRegistry.findBlock(ModList.ENDERIO.modLabel, "blockFusedQuartz");
 			if (b != null) {
-				tracer.addTransparentBlock(b, 1);
+				ray.addTransparentBlock(b, 1);
 			}
 		}
 
-		tracer.addOpaqueBlock(Blocks.deadbush);
-		tracer.addOpaqueBlock(Blocks.tallgrass, 0);
-		tracer.addOpaqueBlock(Blocks.tallgrass, 2);
-		tracer.addOpaqueBlock(Blocks.fire);
-		tracer.addOpaqueBlock(Blocks.vine);
+		ray.addOpaqueBlock(Blocks.deadbush);
+		ray.addOpaqueBlock(Blocks.tallgrass, 0);
+		ray.addOpaqueBlock(Blocks.tallgrass, 2);
+		ray.addOpaqueBlock(Blocks.fire);
+		ray.addOpaqueBlock(Blocks.vine);
 
 		/*
 		tracer.addOpaqueBlock(Blocks.standing_sign);
@@ -639,18 +644,19 @@ public class PylonFinder {
 		tracer.addOpaqueBlock(Blocks.carrots);
 		tracer.addOpaqueBlock(Blocks.potatoes);*/
 
-		tracer.cacheBlockRay = true;
+		ray.cacheBlockRay = true;
+		return ray;
 	}
 
 	@ModDependent(ModList.ROTARYCRAFT)
 	private static void addRCGlass() {
-		tracer.addTransparentBlock(BlockRegistry.BLASTGLASS.getBlockInstance());
-		tracer.addTransparentBlock(BlockRegistry.BLASTPANE.getBlockInstance());
+		tracer.get().addTransparentBlock(BlockRegistry.BLASTGLASS.getBlockInstance());
+		tracer.get().addTransparentBlock(BlockRegistry.BLASTPANE.getBlockInstance());
 	}
 
 	@ModDependent(ModList.GEOSTRATA)
 	private static void addGeoVines() {
-		tracer.addTransparentBlock(GeoBlocks.GLOWVINE.getBlockInstance());
+		tracer.get().addTransparentBlock(GeoBlocks.GLOWVINE.getBlockInstance());
 	}
 
 	public static final WorldLocation getLocation(CrystalNetworkTile te) {
@@ -662,7 +668,9 @@ public class PylonFinder {
 	}
 
 	public static boolean isBlockPassable(World world, int x, int y, int z) {
-		return tracer.isBlockPassable(world, x, y, z);
+		RayTracer ray = tracer.get();
+		ray = initLOS();
+		return ray.isBlockPassable(world, x, y, z);
 	}
 	/*
 	void receiveChunk(Chunk c) {

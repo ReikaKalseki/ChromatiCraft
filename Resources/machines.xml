@@ -254,8 +254,6 @@
 			Enchanting has always been a random and infurating process. Spend a week collecting experience and you might get Bane of Arthropods I, or you might be lucky enough to get Fortune III and Efficiency V off of a few levels. Rather than tear your hair out trying to spend your experience efficiently, you recall the liquid chroma, which, being concentrated experience, may allow you not only automatic enchanting, but to allow you more fine control over the actual enchantments as well.
 		</desc>
 		<note>
-			Enchantment base cost: %d mB per level
-			
 			Can take an already-enchanted item to discount this cost; can be placed below the table in a "normal" enchanting room to further reduce this cost
 		</note>
 	</enchanter>

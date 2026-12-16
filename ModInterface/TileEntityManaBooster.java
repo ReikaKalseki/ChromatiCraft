@@ -16,10 +16,13 @@ import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import Reika.ChromatiCraft.ChromatiCraft;
+import Reika.ChromatiCraft.Auxiliary.Interfaces.NBTTile;
 import Reika.ChromatiCraft.Base.TileEntity.TileEntityWirelessPowered;
 import Reika.ChromatiCraft.Magic.ElementTagCompound;
 import Reika.ChromatiCraft.Registry.ChromaTiles;
@@ -47,7 +50,7 @@ import vazkii.botania.api.subtile.SubTileEntity;
 import vazkii.botania.api.subtile.SubTileGenerating;
 
 @Injectable(value = {"vazkii.botania.api.mana.IManaCollector"})
-public class TileEntityManaBooster extends TileEntityWirelessPowered {
+public class TileEntityManaBooster extends TileEntityWirelessPowered implements NBTTile {
 
 	public static final int FLOWER_RANGE = 8;
 	public static final int POOL_RANGE = 12;
@@ -55,6 +58,9 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered {
 	public static final int BOOST_FACTOR = 6;
 
 	private static final ElementTagCompound required = new ElementTagCompound();
+	public static final int MANA_CHARGE_COST = 1800000; //18 pools, 25h runtime with no input
+
+	private int internalManaValue;
 
 	private static Field manaField;
 	private static Field spreaderBindField;
@@ -97,7 +103,7 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered {
 
 	@Override
 	public void updateEntity(World world, int x, int y, int z, int meta) {
-		if (!world.isRemote) {
+		if (!world.isRemote && !this.hasRedstoneSignal()) {
 			if (this.isTickingNaturally()) {
 				if (this.getTicksExisted()%8 == 0) {
 					for (CrystalElement e : required.elementSet()) {
@@ -117,13 +123,13 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered {
 				}
 			}
 
-			if (!energy.containsAtLeast(required))
+			if (internalManaValue <= 0 || !energy.containsAtLeast(required))
 				return;
 
 			boolean accel = false;
-
 			manaCollection.setCap(accel ? 4 : 8);
 			if (!flowerCache.isEmpty() && !poolCache.isEmpty()) {
+				internalManaValue--;
 				manaCollection.update();
 				if (manaCollection.checkCap() && maxBurstRate.isAtCap())
 					this.distributeMana(world, accel);
@@ -141,20 +147,28 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered {
 			flowerCache.remove(idx);
 		}
 		else if (mana > 0) {
-			idx = rand.nextInt(poolCache.size());
-			Coordinate c2 = poolCache.get(idx).location;
-			int space = this.dumpMana(world, c2, Integer.MAX_VALUE, false);
-			if (space == -1) {
-				poolCache.remove(idx);
+			int self = MANA_CHARGE_COST-internalManaValue;
+			int take = Math.min(Math.max(1, mana/2), self);
+			if (take > 0) {
+				internalManaValue += take;
+				mana -= Math.max(1, take/BOOST_FACTOR);
 			}
-			else if (space > 0) {
-				int transfer = Math.min(mana, space/BOOST_FACTOR);
-				if (transfer > 0) {
-					if (this.doManaTransfer(world, c.location, c2, transfer, accel)) {
-						//ReikaJavaLibrary.pConsole("Spawning burst at "+world.getTotalWorldTime());
-						energy.subtract(required);
-						c.reset(this);
-						maxBurstRate.reset();
+			if (mana > 0) {
+				idx = rand.nextInt(poolCache.size());
+				Coordinate c2 = poolCache.get(idx).location;
+				int space = this.dumpMana(world, c2, Integer.MAX_VALUE, false);
+				if (space == -1) {
+					poolCache.remove(idx);
+				}
+				else if (space > 0) {
+					int transfer = Math.min(mana, space/BOOST_FACTOR);
+					if (transfer > 0) {
+						if (this.doManaTransfer(world, c.location, c2, transfer, accel)) {
+							//ReikaJavaLibrary.pConsole("Spawning burst at "+world.getTotalWorldTime());
+							energy.subtract(required);
+							c.reset(this);
+							maxBurstRate.reset();
+						}
 					}
 				}
 			}
@@ -237,7 +251,7 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered {
 	}
 
 	@ModDependent(ModList.BOTANIA)
-	public static int receiveMana(World world, Coordinate c, int amt, boolean doRemove) {
+	public int receiveMana(World world, Coordinate c, int amt, boolean doRemove) {
 		TileEntity te = c.getTileEntity(world);
 		if (!isGeneratingFlower(te))
 			return -1;
@@ -263,7 +277,7 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered {
 	}
 
 	@ModDependent(ModList.BOTANIA)
-	public static int dumpMana(World world, Coordinate c, int amt, boolean doAdd) {
+	public int dumpMana(World world, Coordinate c, int amt, boolean doAdd) {
 		TileEntity te = c.getTileEntity(world);
 		if (!isValidPool(te))
 			return -1;
@@ -387,6 +401,39 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered {
 	//@Override
 	public int getMaxMana() {
 		return Integer.MAX_VALUE;
+	}
+
+	@Override
+	public void getTagsToWriteToStack(NBTTagCompound NBT) {
+		super.getTagsToWriteToStack(NBT);
+		NBT.setInteger("mana", internalManaValue);
+		NBT.setBoolean("charged", internalManaValue > 0);
+	}
+
+	@Override
+	public void setDataFromItemStackTag(ItemStack is) {
+		super.setDataFromItemStackTag(is);
+		internalManaValue = is.stackTagCompound.getBoolean("charged") ? is.stackTagCompound.getInteger("mana") : 0;
+	}
+
+	@Override
+	public void addTooltipInfo(List li, boolean shift) {
+		super.addTooltipInfo(li, shift);
+		li.add(String.format("Mana charge: %.2f%%", internalManaValue/(float)MANA_CHARGE_COST));
+	}
+
+	@Override
+	protected void readSyncTag(NBTTagCompound NBT) {
+		super.readSyncTag(NBT);
+
+		internalManaValue = NBT.getInteger("manaValue");
+	}
+
+	@Override
+	protected void writeSyncTag(NBTTagCompound NBT) {
+		super.writeSyncTag(NBT);
+
+		NBT.setInteger("manaValue", internalManaValue);
 	}
 
 	private static class ManaFlower extends ManaTarget {

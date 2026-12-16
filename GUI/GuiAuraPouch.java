@@ -11,24 +11,21 @@ package Reika.ChromatiCraft.GUI;
 
 import org.lwjgl.opengl.GL11;
 
-import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.StatCollector;
 
 import Reika.ChromatiCraft.ChromatiCraft;
+import Reika.ChromatiCraft.Base.GuiContainerChromaItem;
 import Reika.ChromatiCraft.Container.ContainerAuraPouch;
 import Reika.ChromatiCraft.Items.Tools.ItemAuraPouch;
 import Reika.ChromatiCraft.Registry.ChromaItems;
 import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaGLHelper.BlendMode;
 
-public class GuiAuraPouch extends GuiContainer {
-
-	private final EntityPlayer player;
+public class GuiAuraPouch extends GuiContainerChromaItem {
 
 	public GuiAuraPouch(EntityPlayer ep) {
-		super(new ContainerAuraPouch(ep));
-		player = ep;
+		super(ep, new ContainerAuraPouch(ep));
 	}
 
 	@Override
@@ -60,11 +57,6 @@ public class GuiAuraPouch extends GuiContainer {
 		BlendMode.DEFAULT.apply();
 		this.drawTexturedModalRect(var5, var6, 0, 0, xSize, ySize);
 		GL11.glDisable(GL11.GL_BLEND);
-	}
-
-	@Override
-	public boolean doesGuiPauseGame() {
-		return false;
 	}
 
 }

@@ -74,7 +74,7 @@ public class TileEntityItemInserter extends InventoriedChromaticBase implements 
 	private final Coordinate[] targets = new Coordinate[TARGETS];
 	private final HashMap<Coordinate, InsertionType> locations = new HashMap();
 	private final ItemHashMap<ArrayList<Coordinate>> routing = new ItemHashMap();
-	private boolean[][] connections = new boolean[6][6];
+	private boolean[][] connections = new boolean[TARGETS][6];
 	private int maxCoord = 0;
 	public boolean omniMode = false;
 	//private ItemStack pendingOutput;
@@ -82,7 +82,7 @@ public class TileEntityItemInserter extends InventoriedChromaticBase implements 
 	@Override
 	public void updateEntity(World world, int x, int y, int z, int meta) {
 		if (!world.isRemote) {
-			for (int i = this.getSizeInventory()-1; i >= TARGETS; i--) {
+			for (int i = this.getSizeInventory()-1; i > TARGETS; i--) {
 				if (inv[i] == null && inv[i-1] != null) {
 					inv[i] = inv[i-1];
 					inv[i-1] = null;
@@ -172,7 +172,7 @@ public class TileEntityItemInserter extends InventoriedChromaticBase implements 
 
 	@Override
 	protected void onPreSlotSet(int slot, ItemStack is) {
-		if (!omniMode && !ReikaItemHelper.matchStacks(is, inv[slot])) {
+		if (slot < TARGETS && !omniMode && !ReikaItemHelper.matchStacks(is, inv[slot])) {
 			for (int i = 0; i < 6; i++) {
 				connections[slot][i] = false;
 			}

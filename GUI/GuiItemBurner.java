@@ -19,6 +19,7 @@ import net.minecraft.util.StatCollector;
 
 import Reika.ChromatiCraft.ChromatiCraft;
 import Reika.ChromatiCraft.Auxiliary.Render.ChromaFontRenderer;
+import Reika.ChromatiCraft.Base.GuiContainerChromaItem;
 import Reika.ChromatiCraft.Container.ContainerItemBurner;
 import Reika.ChromatiCraft.Registry.ChromaPackets;
 import Reika.DragonAPI.Instantiable.GUI.ImagedGuiButton;
@@ -28,13 +29,10 @@ import Reika.DragonAPI.Libraries.IO.ReikaTextureHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaGLHelper.BlendMode;
 import Reika.DragonAPI.Libraries.Rendering.ReikaGuiAPI;
 
-public class GuiItemBurner extends GuiContainer {
-
-	private final EntityPlayer player;
+public class GuiItemBurner extends GuiContainerChromaItem {
 
 	public GuiItemBurner(EntityPlayer ep) {
-		super(new ContainerItemBurner(ep));
-		player = ep;
+		super(ep, new ContainerItemBurner(ep));
 
 		ySize = 127;
 	}

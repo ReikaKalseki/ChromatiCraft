@@ -39,6 +39,7 @@ import Reika.ChromatiCraft.Auxiliary.Interfaces.NBTTile;
 import Reika.ChromatiCraft.Base.TileEntity.TileEntityChromaticBase;
 import Reika.ChromatiCraft.Base.TileEntity.TileEntityMagicPlant;
 import Reika.ChromatiCraft.Magic.ElementTagCompound;
+import Reika.ChromatiCraft.ModInterface.TileEntityManaBooster;
 import Reika.ChromatiCraft.Registry.ChromaBlocks;
 import Reika.ChromatiCraft.Registry.ChromaOptions;
 import Reika.ChromatiCraft.Registry.ChromaTiles;
@@ -63,9 +64,10 @@ import Reika.DragonAPI.Libraries.World.ReikaWorldHelper;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import vazkii.botania.api.mana.IManaItem;
 
-@Strippable(value = {"com.bioxx.tfc.api.Interfaces.ISize"})
-public class ItemChromaPlacer extends Item implements ISize {
+@Strippable(value = {"com.bioxx.tfc.api.Interfaces.ISize", "vazkii.botania.api.mana.IManaItem"})
+public class ItemChromaPlacer extends Item implements ISize, IManaItem {
 
 	public ItemChromaPlacer(int tex) {
 		super();
@@ -381,6 +383,53 @@ public class ItemChromaPlacer extends Item implements ISize {
 	@ModDependent(ModList.TFC)
 	public boolean canStack() {
 		return true;
+	}
+
+	@Override
+	public int getMana(ItemStack stack) {
+		return this.isNoExport(stack) || stack.stackTagCompound == null ? 0 : stack.stackTagCompound.getInteger("mana");
+	}
+
+	@Override
+	public int getMaxMana(ItemStack stack) {
+		return this.isNoExport(stack) ? 0 : TileEntityManaBooster.MANA_CHARGE_COST;
+	}
+
+	@Override
+	public void addMana(ItemStack stack, int mana) {
+		if (stack.stackTagCompound == null)
+			stack.stackTagCompound = new NBTTagCompound();
+		int put = stack.stackTagCompound.getInteger("mana")+mana;
+		stack.stackTagCompound.setInteger("mana", put);
+		if (put >= TileEntityManaBooster.MANA_CHARGE_COST)
+			stack.stackTagCompound.setBoolean("charged", true);
+		else
+			stack.stackTagCompound.setBoolean("charged", false);
+	}
+
+	@Override
+	public boolean canReceiveManaFromPool(ItemStack stack, TileEntity pool) {
+		return !this.isNoExport(stack);
+	}
+
+	@Override
+	public boolean canReceiveManaFromItem(ItemStack stack, ItemStack otherStack) {
+		return false;
+	}
+
+	@Override
+	public boolean canExportManaToPool(ItemStack stack, TileEntity pool) {
+		return false;
+	}
+
+	@Override
+	public boolean canExportManaToItem(ItemStack stack, ItemStack otherStack) {
+		return false;
+	}
+
+	@Override
+	public boolean isNoExport(ItemStack stack) {
+		return !ChromaTiles.MANABOOSTER.match(stack);
 	}
 
 

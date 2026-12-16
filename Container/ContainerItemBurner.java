@@ -138,16 +138,6 @@ public class ContainerItemBurner extends Container {
 
 	@Override
 	public ItemStack slotClick(int slot, int button, int par3, EntityPlayer ep) {
-		/*
-		boolean inGUI = slot == 0;
-		if (inGUI) {
-			return super.slotClick(slot, button, par3, ep);
-		}
-		else if (slot >= 1+27) {
-			ItemStack in = ep.inventory.getStackInSlot(slot-1-27);
-			return ep.inventory.getItemStack();
-		}
-		 */
 		return super.slotClick(slot, button, par3, ep);
 	}
 

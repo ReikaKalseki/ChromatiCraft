@@ -52,7 +52,7 @@ public class ContainerBulkMover extends Container {
 			inventory.setInventorySlotContents(slot, is);
 			return held;
 		}
-		else if (ChromaItems.BULKMOVER.matchWith(ep.inventory.getStackInSlot(slot-1-27))) {
+		else if (ChromaItems.BULKMOVER.matchWith(ep.inventory.getStackInSlot(slot-1))) {
 			return ep.inventory.getItemStack();
 		}
 		else {

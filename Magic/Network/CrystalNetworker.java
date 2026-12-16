@@ -141,6 +141,8 @@ public class CrystalNetworker implements TickHandler {
 	}
 
 	public void schedulePathBreak(CrystalFlow p) {
+		if (FMLCommonHandler.instance().getEffectiveSide() != Side.SERVER)
+			return;
 		toBreak.add(p);
 	}
 
@@ -252,6 +254,8 @@ public class CrystalNetworker implements TickHandler {
 	}
 
 	public boolean makeRequest(CrystalReceiver r, CrystalElement e, int amount, World world, int range, int maxthru, SourceValidityRule rule) {
+		if (world.isRemote)
+			return false;
 		if (amount <= 0)
 			return false;
 		if (this.hasFlowTo(r, e, world))
@@ -347,7 +351,7 @@ public class CrystalNetworker implements TickHandler {
 		 */
 	}
 
-	public void clear(int dim) {
+	private void clear(int dim) {
 		//do not clear tiles!
 		Collection<CrystalFlow> li = flows.get(dim);
 		for (CrystalFlow f : li) {
@@ -357,49 +361,52 @@ public class CrystalNetworker implements TickHandler {
 	}
 
 	public void addTile(CrystalNetworkTile te) {
-		if (FMLCommonHandler.instance().getEffectiveSide() == Side.SERVER) {
-			WorldLocation loc = PylonFinder.getLocation(te);
-			CrystalNetworkTile old = tiles.get(loc);
-			if (old != null) { //cache cleaning; old TEs may get out of sync for things like charge
-				this.removeTile(old);
-			}
-			tiles.put(loc, te);
+		if (te == null)
+			return;
+		World world = te.getWorld();
+		if (world == null || world.isRemote)
+			return;
+		WorldLocation loc = PylonFinder.getLocation(te);
+		CrystalNetworkTile old = tiles.get(loc);
+		if (old != null) { //cache cleaning; old TEs may get out of sync for things like charge
+			this.removeTile(old);
+		}
+		tiles.put(loc, te);
 
-			/*
+		/*
 			if (te instanceof CrystalSource) {
 				CrystalSource src = (CrystalSource)te;
 				EnumSet<CrystalElement> set = src.getTransmissibleColors();
 				for (CrystalElement e : set) {
 					this.addPotentialActiveSource(te, e);
 				}*/
-			if (te instanceof TileEntityCrystalPylon) {
-				this.addPylon((TileEntityCrystalPylon)te);
-			}
-			//}
-			this.verifyTileAt(te, loc);
-
-			for (NotifiedNetworkTile tile : notifyCache) {
-				tile.onTileNetworkTopologyChange(te, false);
-			}
-
-			for (RegionalSensitiveRepeater tile : this.getNearTilesOfType(te, RegionalSensitiveRepeater.class, 32)) {
-				double dist = te.getDistanceSqTo(tile.getX(), tile.getY(), tile.getZ());
-				if (dist <= tile.getSensitivityRadius()*tile.getSensitivityRadius()) {
-					tile.onRegionUpdated();
-				}
-			}
-
-			if (te instanceof NotifiedNetworkTile) {
-				notifyCache.add((NotifiedNetworkTile)te);
-			}
-
-			WorldCrystalNetworkData.initNetworkData(te.getWorld()).setDirty(true);
-			if (te instanceof TileEntityCrystalPylon) {
-				PylonLocationData.initNetworkData(te.getWorld()).setDirty(true);
-			}
-
-			CrystalNetworkLogger.logTileAdd(te);
+		if (te instanceof TileEntityCrystalPylon) {
+			this.addPylon((TileEntityCrystalPylon)te);
 		}
+		//}
+		this.verifyTileAt(te, loc);
+
+		for (NotifiedNetworkTile tile : notifyCache) {
+			tile.onTileNetworkTopologyChange(te, false);
+		}
+
+		for (RegionalSensitiveRepeater tile : this.getNearTilesOfType(te, RegionalSensitiveRepeater.class, 32)) {
+			double dist = te.getDistanceSqTo(tile.getX(), tile.getY(), tile.getZ());
+			if (dist <= tile.getSensitivityRadius()*tile.getSensitivityRadius()) {
+				tile.onRegionUpdated();
+			}
+		}
+
+		if (te instanceof NotifiedNetworkTile) {
+			notifyCache.add((NotifiedNetworkTile)te);
+		}
+
+		WorldCrystalNetworkData.initNetworkData(te.getWorld()).setDirty(true);
+		if (te instanceof TileEntityCrystalPylon) {
+			PylonLocationData.initNetworkData(te.getWorld()).setDirty(true);
+		}
+
+		CrystalNetworkLogger.logTileAdd(te);
 	}
 
 	public Collection<CrystalFlow> getActiveFlows(World world) {
@@ -514,6 +521,11 @@ public class CrystalNetworker implements TickHandler {
 	}
 
 	public void removeTile(CrystalNetworkTile te) {
+		if (te == null)
+			return;
+		World world = te.getWorld();
+		if (world == null || world.isRemote)
+			return;
 		tiles.remove(PylonFinder.getLocation(te));
 
 		if (te instanceof NotifiedNetworkTile) {
@@ -565,6 +577,11 @@ public class CrystalNetworker implements TickHandler {
 	}
 
 	public void breakPaths(CrystalNetworkTile te) {
+		if (te == null)
+			return;
+		World world = te.getWorld();
+		if (world == null || world.isRemote)
+			return;
 		Collection<CrystalFlow> li = flows.get(te.getWorld().provider.dimensionId);
 		Iterator<CrystalFlow> it = li.iterator();
 		while (it.hasNext()) {

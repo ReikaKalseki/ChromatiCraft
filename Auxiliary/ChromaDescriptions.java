@@ -64,7 +64,6 @@ import Reika.ChromatiCraft.TileEntity.Acquisition.TileEntityCollector;
 import Reika.ChromatiCraft.TileEntity.Auxiliary.TileEntityCrystalCharger;
 import Reika.ChromatiCraft.TileEntity.Networking.TileEntityCrystalPylon;
 import Reika.ChromatiCraft.TileEntity.Networking.TileEntityWirelessSource;
-import Reika.ChromatiCraft.TileEntity.Processing.TileEntityAutoEnchanter;
 import Reika.ChromatiCraft.TileEntity.Processing.TileEntityCrystalFurnace;
 import Reika.ChromatiCraft.TileEntity.Storage.TileEntityCrystalTank;
 import Reika.ChromatiCraft.TileEntity.Storage.TileEntityPowerTree;
@@ -496,7 +495,6 @@ public final class ChromaDescriptions {
 		addData(ChromaTiles.LIGHTER, CrystalElement.BLUE.displayName);
 
 		addNotes(ChromaTiles.ADJACENCY, TileEntityAdjacencyUpgrade.MAX_TIER);
-		addNotes(ChromaTiles.ENCHANTER, TileEntityAutoEnchanter.CHROMA_PER_LEVEL_BASE);
 		addNotes(ChromaTiles.GUARDIAN, TileEntityGuardianStone.RANGE);
 		//addNotes(ChromaTiles.TELEPUMP, TileEntityTeleportationPump.getRequiredEnergy().toDisplay());
 		//addNotes(ChromaTiles.MINER, TileEntityMiner.getRequiredEnergy().toDisplay());

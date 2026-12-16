@@ -10,7 +10,6 @@
 package Reika.ChromatiCraft.ModInterface.NEI;
 
 import java.awt.Rectangle;
-import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -268,7 +267,7 @@ public abstract class LumenBreakdownHandler extends TemplateRecipeHandler {
 				int c = ReikaColorAPI.mixColors(e.getColor(), 0xffffff, 0.5F);
 				int amt = tag.getValue(e);
 				double sc = 0.5;
-				String sg = String.format("%s%s", new DecimalFormat("0.###").format(ReikaMathLibrary.getThousandBase(amt)), ReikaEngLibrary.getSIPrefix(amt));
+				String sg = String.format("%s%s", ReikaMathLibrary.DECIMAL_FORMAT.format(ReikaMathLibrary.getThousandBase(amt)), ReikaEngLibrary.getSIPrefix(amt));
 				double tx = dx > ox ? dx+9 : dx-fnr.getStringWidth(sg)*sc;
 				double ty = dy+1D+(1D-1D/fnr.FONT_HEIGHT)*(fnr.FONT_HEIGHT*0.125);
 				GL11.glPushMatrix();

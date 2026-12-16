@@ -68,9 +68,10 @@ public abstract class TileEntityWirelessPowered extends TileEntityChromaticBase 
 	}
 
 	protected final boolean requestEnergy(CrystalElement e, int amt) {
-		if (DragonAPICore.debugtest && !worldObj.isRemote) {
+		if (worldObj.isRemote)
+			return false;
+		if (DragonAPICore.debugtest)
 			energy.addValueToColor(e, amt);
-		}
 		int r = this.getReceiveRange(e);
 		if (TileEntityAuraPoint.hasAuraPoints(placerUUID))
 			r *= 1.5;

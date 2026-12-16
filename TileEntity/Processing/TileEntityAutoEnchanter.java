@@ -93,7 +93,6 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 
 	private HashMap<Enchantment, Integer> selected = new HashMap();
 
-	public static final int CHROMA_PER_LEVEL_BASE = 500;
 	private static final HashMap<Enchantment, EnchantmentTier> tiers = new HashMap();
 	private static final HashMap<Enchantment, Integer> boostedLevels = new HashMap();
 	private static final HashSet<Enchantment> blacklist = new HashSet();
@@ -531,7 +530,7 @@ public class TileEntityAutoEnchanter extends FluidReceiverInventoryBase implemen
 
 	@Override
 	public int getCapacity() {
-		return 12000;//6000;
+		return 18000;//12000;//6000;
 	}
 
 	@Override
