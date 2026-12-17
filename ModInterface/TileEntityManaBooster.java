@@ -19,6 +19,7 @@ import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 
 import Reika.ChromatiCraft.ChromatiCraft;
@@ -61,6 +62,7 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered implements 
 	public static final int MANA_CHARGE_COST = 1800000; //18 pools, 25h runtime with no input
 
 	private int internalManaValue;
+	private boolean isManaCharged;
 
 	private static Field manaField;
 	private static Field spreaderBindField;
@@ -123,7 +125,9 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered implements 
 				}
 			}
 
-			if (internalManaValue <= 0 || !energy.containsAtLeast(required))
+			isManaCharged &= internalManaValue > 0;
+
+			if (!isManaCharged || !energy.containsAtLeast(required))
 				return;
 
 			boolean accel = false;
@@ -148,9 +152,9 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered implements 
 		}
 		else if (mana > 0) {
 			int self = MANA_CHARGE_COST-internalManaValue;
-			int take = Math.min(Math.max(1, mana/2), self);
+			int take = Math.min(Math.max(1, mana*4/5), self);
 			if (take > 0) {
-				internalManaValue += take;
+				internalManaValue += take*BOOST_FACTOR;
 				mana -= Math.max(1, take/BOOST_FACTOR);
 			}
 			if (mana > 0) {
@@ -251,7 +255,7 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered implements 
 	}
 
 	@ModDependent(ModList.BOTANIA)
-	public int receiveMana(World world, Coordinate c, int amt, boolean doRemove) {
+	public static int receiveMana(World world, Coordinate c, int amt, boolean doRemove) {
 		TileEntity te = c.getTileEntity(world);
 		if (!isGeneratingFlower(te))
 			return -1;
@@ -277,7 +281,7 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered implements 
 	}
 
 	@ModDependent(ModList.BOTANIA)
-	public int dumpMana(World world, Coordinate c, int amt, boolean doAdd) {
+	public static int dumpMana(World world, Coordinate c, int amt, boolean doAdd) {
 		TileEntity te = c.getTileEntity(world);
 		if (!isValidPool(te))
 			return -1;
@@ -407,19 +411,21 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered implements 
 	public void getTagsToWriteToStack(NBTTagCompound NBT) {
 		super.getTagsToWriteToStack(NBT);
 		NBT.setInteger("mana", internalManaValue);
-		NBT.setBoolean("charged", internalManaValue > 0);
+		NBT.setBoolean("charged", isManaCharged);
 	}
 
 	@Override
 	public void setDataFromItemStackTag(ItemStack is) {
 		super.setDataFromItemStackTag(is);
-		internalManaValue = is.stackTagCompound.getBoolean("charged") ? is.stackTagCompound.getInteger("mana") : 0;
+		internalManaValue = is.stackTagCompound != null ? is.stackTagCompound.getInteger("mana") : 0;
+		isManaCharged = is.stackTagCompound != null && is.stackTagCompound.getBoolean("charged");
 	}
 
 	@Override
 	public void addTooltipInfo(List li, boolean shift) {
 		super.addTooltipInfo(li, shift);
-		li.add(String.format("Mana charge: %.2f%%", internalManaValue/(float)MANA_CHARGE_COST));
+		float f = internalManaValue*100F/TileEntityManaBooster.MANA_CHARGE_COST;
+		li.add(String.format("Mana charge: %s%.2f%%", isManaCharged ? EnumChatFormatting.GREEN : EnumChatFormatting.RED, f));
 	}
 
 	@Override
@@ -427,6 +433,7 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered implements 
 		super.readSyncTag(NBT);
 
 		internalManaValue = NBT.getInteger("manaValue");
+		isManaCharged = NBT.getBoolean("charged");
 	}
 
 	@Override
@@ -434,6 +441,11 @@ public class TileEntityManaBooster extends TileEntityWirelessPowered implements 
 		super.writeSyncTag(NBT);
 
 		NBT.setInteger("manaValue", internalManaValue);
+		NBT.setBoolean("charged", isManaCharged);
+	}
+
+	public boolean isCharged() {
+		return isManaCharged;
 	}
 
 	private static class ManaFlower extends ManaTarget {

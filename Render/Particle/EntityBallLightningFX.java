@@ -38,6 +38,9 @@ public class EntityBallLightningFX extends EntityFX implements CustomRenderFX {
 	public EntityBallLightningFX(World world, double x, double y, double z, CrystalElement e) {
 		super(world, x, y, z);
 		this.setPosition(x, y, z);
+		prevPosX = x;
+		prevPosY = y;
+		prevPosZ = z;
 		noClip = true;
 		particleMaxAge = 120;
 		particleIcon = ChromaIcons.BIGFLARE.getIcon();

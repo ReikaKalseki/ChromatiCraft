@@ -38,6 +38,9 @@ public class EntityFlareFX extends EntityFX implements CustomRenderFX {
 
 	public EntityFlareFX(CrystalElement e, World world, double x, double y, double z, float gv) {
 		super(world, x, y, z);
+		prevPosX = x;
+		prevPosY = y;
+		prevPosZ = z;
 		particleMaxAge = 30+rand.nextInt(30);
 		noClip = true;
 		particleIcon = ChromaIcons.FLARE.getIcon();

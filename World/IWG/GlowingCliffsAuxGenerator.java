@@ -37,6 +37,7 @@ import Reika.ChromatiCraft.World.BiomeGlowingCliffs.GlowingTreeGen;
 import Reika.ChromatiCraft.World.GlowingCliffsColumnShaper;
 import Reika.ChromatiCraft.World.GlowingCliffsDecorator;
 import Reika.DragonAPI.ModList;
+import Reika.DragonAPI.Auxiliary.WorldGenInterceptionRegistry;
 import Reika.DragonAPI.Instantiable.Data.WeightedRandom;
 import Reika.DragonAPI.Instantiable.Data.Immutable.BlockKey;
 import Reika.DragonAPI.Instantiable.Data.Immutable.Coordinate;
@@ -485,7 +486,7 @@ public class GlowingCliffsAuxGenerator implements RetroactiveGenerator {
 		 */
 		private HashMap<Coordinate, BlockKey> placeBlocks(World world, HashMap<Coordinate, BlockKey> blocks, HashSet<Coordinate> placedBlocks) {
 			HashMap<Coordinate, BlockKey> deferredBlocks = new HashMap();
-
+			WorldGenInterceptionRegistry.skipLighting = true;
 			for (Coordinate c : blocks.keySet()) {
 				BlockKey bk = blocks.get(c);
 				boolean water = bk.blockID == Blocks.flowing_water;
@@ -521,6 +522,7 @@ public class GlowingCliffsAuxGenerator implements RetroactiveGenerator {
 						c.triggerBlockUpdate(world, false);
 				}
 			}
+			WorldGenInterceptionRegistry.skipLighting = false;
 			return deferredBlocks;
 		}
 

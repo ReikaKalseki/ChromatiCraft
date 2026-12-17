@@ -202,10 +202,18 @@ public class ContainerFragmentSelect extends Container {
 			return ChromaItems.FRAGMENT.matchWith(is) && ItemInfoFragment.getResearch(is) == null;
 		}
 
+		/* removed, people found it confusing
 		@Override
+
 		public void onPickupFromSlot(EntityPlayer ep, ItemStack is) {
 			super.onPickupFromSlot(ep, is);
 			selectRandom(is, ep);
+		}*/
+
+		@Override
+		public boolean canTakeStack(EntityPlayer ep) {
+			ItemStack is = this.getStack();
+			return is == null || !ChromaItems.FRAGMENT.matchWith(is) || ItemInfoFragment.getResearch(is) != null;
 		}
 
 	}

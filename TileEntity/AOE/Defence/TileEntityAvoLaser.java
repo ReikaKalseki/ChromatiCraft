@@ -15,6 +15,8 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
@@ -93,12 +95,13 @@ public class TileEntityAvoLaser extends TileEntityRelayPowered implements SidePl
 
 	private void attack(EntityLivingBase e) {
 		if (!attackCooldowns.containsKey(e.getUniqueID())) {
-			attackCooldowns.put(e.getUniqueID(), 40);
+			attackCooldowns.put(e.getUniqueID(), 20);
 			float base = this.hasPinkRune() ? 12 : 8;//4 hearts, since original does 40/100 damage
 			int adj = adjacency.getAdjacentUpgrade(this);
 			double f = adj == 0 ? 1 : AdjacencyUpgrades.PINK.getFactor(adj-1);
 			base *= f;
 			e.attackEntityFrom(this.getDamageSource(), base);
+			e.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 200, 5));
 		}
 	}
 

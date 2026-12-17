@@ -1,8 +1,8 @@
 /*******************************************************************************
  * @author Reika Kalseki
- * 
+ *
  * Copyright 2017
- * 
+ *
  * All rights reserved.
  * Distribution of the software in any form is only allowed with
  * explicit, prior permission from the owner.
@@ -63,7 +63,7 @@ public class RenderManaBooster extends ChromaRenderBase {
 
 	private void drawInner(TileEntityManaBooster te, float par8) {
 		ReikaTextureHelper.bindTerrainTexture();
-		IIcon[] icons = {ChromaIcons.SUNFLARE.getIcon(), ChromaIcons.TURBO.getIcon(), ChromaIcons.CONCENTRIC2REV.getIcon()};
+		IIcon[] icons = {ChromaIcons.SUNFLARE.getIcon(), ChromaIcons.TURBO.getIcon(), te.isCharged() ? ChromaIcons.CONCENTRIC2REV.getIcon() : null};
 		double[] sz = {te.isInWorld() ? 1.5 : 1.25, te.isInWorld() ? 0.75 : 1.25, te.isInWorld() ? 0.875 : 0.9375};
 		float[] br = {1, 1, 0.75F};
 
@@ -95,10 +95,12 @@ public class RenderManaBooster extends ChromaRenderBase {
 		double s2 = 1.5+0.25*Math.sin(t/32D);
 
 		int c = ReikaColorAPI.getModifiedHue(0xff0000, (int)(System.currentTimeMillis()/15D%360));
-		c = ReikaColorAPI.getModifiedSat(c, 0.2F);
+		c = te.isCharged() ? ReikaColorAPI.getModifiedSat(c, 0.2F) : 0xa0a0a0;
 
 		for (int i = 0; i < icons.length; i++) {
 			IIcon ico = icons[i];
+			if (ico == null)
+				continue;
 			float u = ico.getMinU();
 			float v = ico.getMinV();
 			float du = ico.getMaxU();

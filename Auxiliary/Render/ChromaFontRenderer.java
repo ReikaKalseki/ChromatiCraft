@@ -260,7 +260,7 @@ public class ChromaFontRenderer extends BasicFontRenderer {
 		private FontType(String s) {
 			texture = s == null ? null : "Textures/Font/"+s;
 			renderer = new ChromaFontRenderer(this);
-			id = DelegateFontRenderer.getRegisteredInstance().addRenderer(renderer);
+			id = DelegateFontRenderer.addRenderer(renderer);
 		}
 
 		public int drawString(String s, int x, int y, int color) {

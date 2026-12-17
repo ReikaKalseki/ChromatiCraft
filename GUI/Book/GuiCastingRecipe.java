@@ -200,7 +200,8 @@ public class GuiCastingRecipe extends GuiBookSection {
 
 	@Override
 	public int getMaxSubpage() {
-		return this.getActiveRecipe().type.ordinal();
+		CastingRecipe.RecipeType cr = this.getActiveRecipe().type;
+		return /*cr == RecipeType.PYLON && !ProgressStage.USEENERGY.isPlayerAtStage(player) ? RecipeType.MULTIBLOCK.ordinal() : */cr.ordinal();
 	}
 
 	protected void drawAuxGraphics(int posX, int posY) {

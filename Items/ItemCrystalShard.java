@@ -44,6 +44,7 @@ import Reika.DragonAPI.Interfaces.Item.AnimatedSpritesheet;
 import Reika.DragonAPI.Libraries.IO.ReikaPacketHelper;
 import Reika.DragonAPI.Libraries.Java.ReikaArrayHelper;
 import Reika.DragonAPI.Libraries.Registry.ReikaItemHelper;
+import Reika.DragonAPI.Libraries.World.ReikaWorldHelper;
 
 import vazkii.botania.api.recipe.IFlowerComponent;
 
@@ -121,6 +122,7 @@ public class ItemCrystalShard extends ItemCrystalBasic implements AnimatedSprite
 				ReikaPacketHelper.sendDataPacket(ChromatiCraft.packetChannel, ChromaPackets.SHARDBOOST.ordinal(), new PacketTarget.RadiusTarget(ei, 64), ei.getEntityId());
 				ChromaSounds.INFUSE.playSoundAtBlock(ei.worldObj, x, y, z);
 				ProgressStage.SHARDCHARGE.stepPlayerTo(ReikaItemHelper.getDropper(ei));
+				ReikaWorldHelper.splitAndSpawnXP(ei.worldObj, x+0.5, y+0.5, z+0.5, Math.max(1, is.stackSize/2));
 			}
 			ei.setDead();
 			return true;

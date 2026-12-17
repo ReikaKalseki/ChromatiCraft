@@ -44,6 +44,9 @@ public class EntityCenterBlurFX extends EntityFX implements CustomRenderFX {
 
 	public EntityCenterBlurFX(CrystalElement e, World world, double x, double y, double z, double vx, double vy, double vz) {
 		super(world, x, y, z, vx, vy, vz);
+		prevPosX = x;
+		prevPosY = y;
+		prevPosZ = z;
 		particleGravity = 0;
 		noClip = true;
 		particleMaxAge = 63;

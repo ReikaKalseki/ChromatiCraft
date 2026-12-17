@@ -37,6 +37,9 @@ public class EntityRuneFX extends EntityFX implements CustomRenderFX {
 
 	public EntityRuneFX(World world, double x, double y, double z, double vx, double vy, double vz, CrystalElement e) {
 		super(world, x, y, z);
+		prevPosX = x;
+		prevPosY = y;
+		prevPosZ = z;
 		particleMaxAge = 30;
 		noClip = true;
 		motionX = vx;

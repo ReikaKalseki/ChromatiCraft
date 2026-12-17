@@ -31,6 +31,7 @@ import Reika.DragonAPI.Libraries.World.ReikaBlockHelper;
 import Reika.DragonAPI.Libraries.World.ReikaWorldHelper;
 import Reika.DragonAPI.ModInteract.ReikaTwilightHelper;
 import Reika.DragonAPI.ModInteract.DeepInteract.ReikaMystcraftHelper;
+import Reika.DragonAPI.ModInteract.ItemHandlers.TwilightForestHandler;
 
 public class CrystalGenerator implements RetroactiveGenerator, ChromaDecorator {
 
@@ -53,26 +54,21 @@ public class CrystalGenerator implements RetroactiveGenerator, ChromaDecorator {
 			int maxy = 64;
 			if (world.provider.isHellWorld)
 				maxy = 128;
+			else if (ModList.TWILIGHT.isLoaded() && world.provider.dimensionId == TwilightForestHandler.getInstance().dimensionID)
+				maxy = 48;
 			int posY = 4+random.nextInt(maxy-4);
 			Block id = ChromaBlocks.CRYSTAL.getBlockInstance();
 			int meta = random.nextInt(16);
 			if (this.canGenerateAt(world, posX, posY, posZ)) {
 				world.setBlock(posX, posY, posZ, id, meta, 3);
+				world.scheduleBlockUpdate(posX, posY, posZ, id, 20);
 				MinecraftForge.EVENT_BUS.post(new CrystalGenEvent(world, posX, posY, posZ, random, meta));
 				//ReikaJavaLibrary.pConsole("Generating "+ReikaDyeHelper.dyes[meta].getName()+" Crystal at "+posX+", "+posY+", "+posZ);
-			}
-			int r = 3;
-			for (int k = -r; k <= r; k++) {
-				for (int l = -r; l <= r; l++) {
-					for (int m = -r; m <= r; m++) {
-						world.func_147479_m(posX, posY, posZ);
-					}
-				}
 			}
 		}
 	}
 
-	public static boolean canGenerateAt(World world, int x, int y, int z) {
+	public boolean canGenerateAt(World world, int x, int y, int z) {
 		Block b = world.getBlock(x, y, z);
 		Block idb = world.getBlock(x, y-1, z);
 		int metab = world.getBlockMetadata(x, y-1, z);
@@ -117,7 +113,7 @@ public class CrystalGenerator implements RetroactiveGenerator, ChromaDecorator {
 		return id.isReplaceableOreGen(world, x, y, z, Blocks.stone);
 	}
 
-	public static float getDensityFactor(World world, int x, int z) {
+	public float getDensityFactor(World world, int x, int z) {
 		if (world.provider.terrainType == WorldType.FLAT) //do not generate in superflat
 			return 0;
 		if (world.provider.dimensionId == 1)

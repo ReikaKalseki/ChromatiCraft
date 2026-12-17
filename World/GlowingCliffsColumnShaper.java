@@ -96,6 +96,9 @@ public class GlowingCliffsColumnShaper extends TerrainShaper {
 	private static final Interpolation EDGE_BLENDING = new Interpolation(false).addPoint(0, 1).addPoint(0.05, 0.925).addPoint(0.1, 0.85).addPoint(0.3, 0.8).addPoint(0.33, 0.6).addPoint(0.55, 0.5).addPoint(0.7, 0.35).addPoint(0.75, 0.2).addPoint(0.85, 0.075).addPoint(1, 0);
 
 	private static final double ANGLE_SEARCH_STEP = 7.5;
+	private static final int SEARCH_ANGLES = (int)(360D/ANGLE_SEARCH_STEP);
+	private static final double[] SIN_CACHE = new double[SEARCH_ANGLES];
+	private static final double[] COS_CACHE = new double[SEARCH_ANGLES];
 
 	private static final BlockKey STONE = new BlockKey(Blocks.stone, 0);
 	private static final BlockKey DIRT = new BlockKey(Blocks.dirt, 0);
@@ -104,6 +107,15 @@ public class GlowingCliffsColumnShaper extends TerrainShaper {
 	private static final BlockKey BIOME_STONE = STONE;//new BlockKey(ChromaBlocks.CLIFFSTONE.getBlockInstance(), Variants.STONE.getMeta(false, false));
 	private static final BlockKey BIOME_DIRT = DIRT;//new BlockKey(ChromaBlocks.CLIFFSTONE.getBlockInstance(), Variants.DIRT.getMeta(false, false));
 	private static final BlockKey BIOME_GRASS = GRASS;//new BlockKey(ChromaBlocks.CLIFFSTONE.getBlockInstance(), Variants.GRASS.getMeta(false, false));
+
+
+	static {
+		for (int i = 0; i < SIN_CACHE.length; i++) {
+			double ang = Math.toRadians(ANGLE_SEARCH_STEP*i);
+			SIN_CACHE[i] = Math.sin(ang);
+			COS_CACHE[i] = Math.cos(ang);
+		}
+	}
 
 	public GlowingCliffsColumnShaper(long seed) {
 		seed += ChromaOptions.LUMCLIFFSEEDSHIFT.getValue();
@@ -314,30 +326,18 @@ public class GlowingCliffsColumnShaper extends TerrainShaper {
 	private Object[] getInvertedDistanceFactor(World world, int x, int z, int search) {
 		int mind = Integer.MAX_VALUE;
 		int look = search;
-		//ScaledCubeDirection result = null;
 		Coordinate result = null;
 		for (int d = 1; d <= look; d += 4) {
-			//for (int i = 0; i < CubeDirections.list.length; i++) {
-			//CubeDirections dir = CubeDirections.list[i];
-			for (double a = 0; a < 360; a += ANGLE_SEARCH_STEP) {
-				int dx = MathHelper.floor_double(x+d*Math.cos(Math.toRadians(a)));
-				int dz = MathHelper.floor_double(z+d*Math.sin(Math.toRadians(a)));
-				//if (d*dir.projectionFactor <= look) {
-				//int dx = x+dir.directionX*d;
-				//int dz = z+dir.directionZ*d;
+			for (int i = 0; i < SEARCH_ANGLES; i++) {
+				int dx = MathHelper.floor_double(x + d * COS_CACHE[i]);
+				int dz = MathHelper.floor_double(z + d * SIN_CACHE[i]);
 				BiomeGenBase b = this.getBiome(world, dx, dz);
-
 				if (BiomeGlowingCliffs.isGlowingCliffs(b)) {
-					//d *= dir.projectionFactor;
-					if (d < mind) {
-						mind = Math.min(mind, d);
-						//result = new ScaledCubeDirection(dir, d);
-						result = new Coordinate(dx, 0, dz);
-						look = mind-1;
-					}
+					mind = Math.min(mind, d);
+					result = new Coordinate(dx, 0, dz);
+					look = mind-1;
 					break;
 				}
-				//}
 			}
 		}
 		return mind == Integer.MAX_VALUE ? null : new Object[]{mind/(double)search, result};

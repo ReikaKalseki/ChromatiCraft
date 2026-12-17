@@ -1,8 +1,8 @@
 /*******************************************************************************
  * @author Reika Kalseki
- * 
+ *
  * Copyright 2017
- * 
+ *
  * All rights reserved.
  * Distribution of the software in any form is only allowed with
  * explicit, prior permission from the owner.
@@ -37,6 +37,9 @@ public class EntityChromaFluidFX extends EntityFX {
 
 	public EntityChromaFluidFX(CrystalElement e, World world, double x, double y, double z, double vx, double vy, double vz) {
 		super(world, x, y, z, vx, vy, vz);
+		prevPosX = x;
+		prevPosY = y;
+		prevPosZ = z;
 		particleGravity = 0;
 		noClip = true;
 		particleMaxAge = 60;

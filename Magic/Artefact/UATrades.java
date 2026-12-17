@@ -9,12 +9,7 @@
  ******************************************************************************/
 package Reika.ChromatiCraft.Magic.Artefact;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.net.MalformedURLException;
-import java.net.URL;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -23,7 +18,6 @@ import java.util.Map.Entry;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
@@ -44,7 +38,6 @@ import Reika.DragonAPI.IO.ReikaFileReader;
 import Reika.DragonAPI.IO.ReikaFileReader.ConnectionErrorHandler;
 import Reika.DragonAPI.Instantiable.Data.Maps.MultiMap;
 import Reika.DragonAPI.Interfaces.PlayerSpecificTrade;
-import Reika.DragonAPI.Libraries.Java.ReikaJVMParser;
 
 
 public class UATrades implements ConnectionErrorHandler {
@@ -69,7 +62,7 @@ public class UATrades implements ConnectionErrorHandler {
 		tradeList.put(UATrade.class, 0.2);
 		tradeList.put(MetaAlloyTrade.class, 0.1);
 
-		boolean jvm = ReikaJVMParser.isArgumentPresent("useCachedEDDBForCC");
+		boolean jvm = true;//ReikaJVMParser.isArgumentPresent("useCachedEDDBForCC");
 		if (jvm) {
 			File f = new File(DragonAPICore.getMinecraftDirectory(), "ChromatiCraft_Data/eddbcache.json");
 			if (f.exists() && System.currentTimeMillis()-f.lastModified() < 24*3600*1000) { //1d
@@ -80,7 +73,7 @@ public class UATrades implements ConnectionErrorHandler {
 				//f.delete();
 			}
 		}
-
+		/* i really need to find another site that has an API, because inara does not seem to...
 		try {
 			URL url = new URL("https://eddb.io/archive/v6/commodities.json"); //dynamically load the prices from eddb, so that the ones in CC can match the ones in E:D in real time, because :D
 			try (BufferedReader r = ReikaFileReader.getReader(url, 2000, this, null)) {
@@ -104,7 +97,7 @@ public class UATrades implements ConnectionErrorHandler {
 		}
 		catch (IOException e) {
 			e.printStackTrace();
-		}
+		}*/
 	}
 
 	public void registerCommodityHook(EDCommodityHook ech) {

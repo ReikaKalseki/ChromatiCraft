@@ -180,6 +180,7 @@ public class PoolRecipes {
 		}
 		ReikaWorldHelper.causeAdjacentUpdates(ei.worldObj, x, y, z);
 		ProgressStage.ALLOY.stepPlayerTo(ep);
+		ReikaWorldHelper.splitAndSpawnXP(ei.worldObj, x+0.5, y+0.5, z+0.5, n2*3);
 	}
 
 	public void loadCustomPoolRecipes() {

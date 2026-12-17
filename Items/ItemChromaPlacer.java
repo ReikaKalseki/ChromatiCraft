@@ -262,6 +262,14 @@ public class ItemChromaPlacer extends Item implements ISize, IManaItem {
 						par3List.add(item2);
 					}
 				}
+				else if (c == ChromaTiles.MANABOOSTER) {
+					par3List.add(item);
+					ItemStack item2 = item.copy();
+					item2.stackTagCompound = new NBTTagCompound();
+					item2.stackTagCompound.setBoolean("charged", true);
+					item2.stackTagCompound.setInteger("mana", TileEntityManaBooster.MANA_CHARGE_COST);
+					par3List.add(item2);
+				}
 				else if (c.isTurbochargeableRepeater()) {
 					par3List.add(item);
 					ItemStack item2 = item.copy();
@@ -331,6 +339,9 @@ public class ItemChromaPlacer extends Item implements ISize, IManaItem {
 		if (r == ChromaTiles.DIMENSIONCORE && is.stackTagCompound != null) {
 			CrystalElement e = CrystalElement.elements[is.stackTagCompound.getInteger("color")];
 			li.add("Color: "+e.displayName);
+		}
+		if (r == ChromaTiles.MANABOOSTER && is.stackTagCompound == null) {
+			li.add(EnumChatFormatting.YELLOW+"No mana charge");
 		}
 		if (is.stackTagCompound != null && is.stackTagCompound.hasKey("energy") && r.isLumenTile()) {
 			ElementTagCompound tag = ElementTagCompound.createFromNBT(is.stackTagCompound.getCompoundTag("energy"));

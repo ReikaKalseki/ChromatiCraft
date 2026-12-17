@@ -43,6 +43,14 @@ public class BlockCaveCrystal extends CrystalBlock implements ProgressionTrigger
 	public BlockCaveCrystal(Material mat) {
 		super(mat);
 		this.setCreativeTab(ChromatiCraft.tabChromaGen);
+		this.setTickRandomly(true);
+	}
+
+	@Override
+	public void updateTick(World world, int x, int y, int z, Random rand) {
+		if (world.getClosestPlayer(x+0.5, y+0.5, z+0.5, 128) == null)
+			return;
+		world.func_147479_m(x, y, z);
 	}
 
 	@Override

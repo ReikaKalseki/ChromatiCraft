@@ -1880,7 +1880,7 @@ IBeeModifier, IBeeListener, CopyableSettings<TileEntityLumenAlveary>, IEssentiaT
 
 		@Override
 		protected boolean worksWhenBeesDoNot() {
-			return false;
+			return true;
 		}
 
 		@Override
@@ -1938,7 +1938,7 @@ IBeeModifier, IBeeListener, CopyableSettings<TileEntityLumenAlveary>, IEssentiaT
 
 		@Override
 		protected boolean worksWhenBeesDoNot() {
-			return false;
+			return true;
 		}
 
 		@Override

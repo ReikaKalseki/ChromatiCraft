@@ -125,6 +125,7 @@ public class EndOverhaulManager extends IRenderHandler implements RetroactiveGen
 						continue;
 					bk.place(world, c.xCoord, c.yCoord, c.zCoord);
 				}
+				t.blocks.remove(wc);
 			}
 		}
 		BlockTickEvent.disallowAllUpdates = false;

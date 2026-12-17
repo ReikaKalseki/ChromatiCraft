@@ -81,7 +81,7 @@ public class GuiMachineDescription extends GuiDescription {
 		pageList.add(Pages.MAIN);
 		if (!ChromaDescriptions.isUnfilled(page.getNotes(1)))
 			pageList.add(Pages.NOTES);
-		if (this.getUsedEnergy() != null)
+		if (this.getUsedEnergy() != null/* && ProgressStage.USEENERGY.isPlayerAtStage(ep)*/)
 			pageList.add(Pages.ENERGY);
 		if (ComplexAOE.class.isAssignableFrom(page.getMachine().getTEClass()))
 			pageList.add(Pages.AOE);
