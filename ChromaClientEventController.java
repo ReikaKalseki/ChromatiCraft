@@ -428,18 +428,19 @@ public class ChromaClientEventController implements ProfileEventWatcher, ChunkWo
 				if (f >= 0.25) {
 					float f2 = (float)Math.pow(1+f, 1.25)-1;
 					int r = Math.round(2/f2);
-					//ReikaJavaLibrary.pConsole(f+" > "+f2+" > "+r);
 					if (r < 1 || rand.nextInt(r) == 0) {
 						int x = MathHelper.floor_double(ep.posX);
 						int y = MathHelper.floor_double(ep.posY);
 						int z = MathHelper.floor_double(ep.posZ);
-						if (ep.worldObj.getSavedLightValue(EnumSkyBlock.Sky, x, y, z) > 5) {
-							double px = ReikaRandomHelper.getRandomPlusMinus(ep.posX, 3.5);
+						if (ep.worldObj.getSavedLightValue(EnumSkyBlock.Sky, x, y, z) > 3) {
+							double ang = Math.toRadians(rand.nextDouble()*360D);
+							double dist = ReikaRandomHelper.getRandomBetween(1.5, 5D);
+							double px = ep.posX+dist*Math.cos(ang);
 							double py = ReikaRandomHelper.getRandomPlusMinus(ep.posY+1.5, 1);
-							double pz = ReikaRandomHelper.getRandomPlusMinus(ep.posZ, 3.5);
+							double pz = ep.posZ+dist*Math.sin(ang);
 							float g = (float)ReikaRandomHelper.getRandomBetween(0.03125, 0.125);
 							int l = ReikaRandomHelper.getRandomBetween(10, 50);
-							float s = (float)ReikaRandomHelper.getRandomBetween(0.25, 0.75);
+							float s = (float)ReikaRandomHelper.getRandomBetween(0.25, 0.625);
 							double vm = 0.03125;
 							double vx = ReikaRandomHelper.getRandomPlusMinus(0, vm);
 							double vz = ReikaRandomHelper.getRandomPlusMinus(0, vm);

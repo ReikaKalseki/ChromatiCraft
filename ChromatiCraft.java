@@ -180,7 +180,7 @@ import Reika.DragonAPI.Auxiliary.SpecialBiomePlacementRegistry;
 import Reika.DragonAPI.Auxiliary.SpecialBiomePlacementRegistry.Category;
 import Reika.DragonAPI.Auxiliary.VillageTradeHandler;
 import Reika.DragonAPI.Auxiliary.WorldGenInterceptionRegistry;
-import Reika.DragonAPI.Auxiliary.Trackers.CommandableUpdateChecker;
+import Reika.DragonAPI.Auxiliary.Trackers.VersionComparisonSystem;
 import Reika.DragonAPI.Auxiliary.Trackers.ConfigMatcher;
 import Reika.DragonAPI.Auxiliary.Trackers.DonatorController;
 import Reika.DragonAPI.Auxiliary.Trackers.FurnaceFuelRegistry;
@@ -1169,7 +1169,7 @@ public class ChromatiCraft extends DragonAPIMod {
 
 	@Override
 	public String getUpdateCheckURL() {
-		return CommandableUpdateChecker.reikaURL;
+		return VersionComparisonSystem.reikaURL;
 	}
 
 	public static ChromaDecorator getDecorator(String id) {
